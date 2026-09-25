@@ -1,7 +1,9 @@
 # PROJECT NAME
 
 ## Goal
-Our goal is to create an idle game with a small dungeon crawler section. We want to build a game we can play while Alex lectures.
+Our goal is to create a card based mini-rogue-lite based on the card game scoundrel. We want to build a game we can play while Alex lectures.
+
+How to play [Scoundrel](https://www.scoundrelcardgame.com/how-to-play)
 
 ## Quick-start
 How to install and launch your application. These should include instructions for:
