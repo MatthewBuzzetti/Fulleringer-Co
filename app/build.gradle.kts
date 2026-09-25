@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jlleitschuh.gradle.ktlint") 
+    id("org.jlleitschuh.gradle.ktlint")
 }
 
 android {
