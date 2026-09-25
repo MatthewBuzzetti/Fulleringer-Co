@@ -1,7 +1,7 @@
 # PROJECT NAME
 
 ## Goal
-A brief description of your application. Should answer, as concisely as you can: what is it? what is its purpose?
+Our goal is to create an idle game with a small dungeon crawler section. We want to build a game we can play while Alex lectures.
 
 ## Quick-start
 How to install and launch your application. These should include instructions for:
