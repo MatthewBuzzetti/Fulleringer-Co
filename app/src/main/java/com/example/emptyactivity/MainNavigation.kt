@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MainNavigation() {
-    val pagerState = rememberPagerState()
+    val pagerState = rememberPagerState(initialPage = 2)
 
     val scope = rememberCoroutineScope()
 
