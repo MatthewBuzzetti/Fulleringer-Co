@@ -26,8 +26,8 @@ fun HowToPlayScreen(
 
     val tutorialSteps = listOf(
         TutorialStep(
-            title = "Welcome to Scoundrel",
-            description = "Scoundrel is a mini-rogue-lite card game played with a standard deck of cards (excluding jokers). Manage your health, weapons, and potions as you clear rooms of monsters and loot.",
+            title = "Basics",
+            description = "Hack 'n Stack is a deck based dungeon crawling roguelite game, draw through your deck collecting items and defeating monsters, play through the deck to win!",
             imageRes = R.drawable.matthew
         ),
         TutorialStep(
@@ -36,23 +36,23 @@ fun HowToPlayScreen(
             imageRes = R.drawable.darcy
         ),
         TutorialStep(
-            title = "Monsters (Spades & Clubs)",
-            description = "Monsters deal damage equal to their face value (2-10, Jack/Queen/King = 10, Ace = 11). Defeat them bare-handed or use equipped weapons to reduce damage.",
+            title = "Monsters",
+            description = "Monsters deal damage equal to the number on their card. Defeat them bare-handed or use equipped weapons to reduce damage.",
             imageRes = R.drawable.sean
         ),
         TutorialStep(
-            title = "Weapons (Diamonds)",
-            description = "Equip weapons to slash monsters for less damage. A weapon can slay monsters lower than its durability or last used attack value, but remember weapon degradation rules!",
+            title = "Weapons",
+            description = "Equip weapons to damage enemies, if the damage exceeds the monster's health, the monster is slain and the weapon loses that much attack.",
             imageRes = R.drawable.islam
         ),
         TutorialStep(
-            title = "Health Potions (Hearts)",
-            description = "Drink potions to restore health up to your maximum (usually 20 HP). But be careful: you cannot drink a potion immediately after fighting a monster in the same room if you took damage!",
+            title = "Health Potions",
+            description = "Drink potions to restore the amount of health written on the card. Be careful, any overhealed health is wasted!",
             imageRes = R.drawable.matthew
         ),
         TutorialStep(
-            title = "Relics & Gear",
-            description = "Unlock and equip powerful relics from the shop to gain special abilities, such as defeating 1 HP monsters instantly or boosting your stats.",
+            title = "Relics",
+            description = "Unlock and equip powerful relics from the shop to gain special abilities. Three relics can be equipped per run!",
             imageRes = R.drawable.darcy
         ),
         TutorialStep(
