@@ -1,4 +1,4 @@
-package com.example.emptyactivity.feature.item_detail
+package com.example.emptyactivity.feature.itemdetail
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack

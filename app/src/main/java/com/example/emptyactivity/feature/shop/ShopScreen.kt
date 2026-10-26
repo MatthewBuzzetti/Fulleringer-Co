@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.example.emptyactivity.core.model.ShopItem
 import com.example.emptyactivity.core.ui.DarkBackground
 import com.example.emptyactivity.data.FakeShopRelics
-import com.example.emptyactivity.feature.item_detail.ItemDetailScreen
+import com.example.emptyactivity.feature.itemdetail.ItemDetailScreen
 
 /**
  * Displays the catalog list of all entered items with real-time search filtering.

@@ -1,4 +1,4 @@
-package com.example.emptyactivity.feature.item_detail
+package com.example.emptyactivity.feature.itemdetail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
