@@ -25,7 +25,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainNavigation(onSignOut: () -> Unit = {}) {
     val pagerState = rememberPagerState(initialPage = 2)
-
     val scope = rememberCoroutineScope()
 
     val pageNames = listOf(
