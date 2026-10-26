@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.components
+package com.example.emptyactivity.feature.gameplay
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.emptyactivity.model.DungeonCardUi
+import com.example.emptyactivity.core.model.DungeonCardUi
 
 /**
  * function that represnts a side slot for our main hero. shows a faded placeholder emoji when empty and the placed card when occupied.

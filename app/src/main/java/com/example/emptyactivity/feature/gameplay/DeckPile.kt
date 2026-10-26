@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.components
+package com.example.emptyactivity.feature.gameplay
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image

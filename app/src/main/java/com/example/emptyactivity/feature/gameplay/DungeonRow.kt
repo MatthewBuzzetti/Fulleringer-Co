@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.components
+package com.example.emptyactivity.feature.gameplay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,9 +27,9 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.example.emptyactivity.model.DungeonCardUi
-import com.example.emptyactivity.ui.theme.StoneDark
-import com.example.emptyactivity.ui.theme.StoneLight
+import com.example.emptyactivity.core.model.DungeonCardUi
+import com.example.emptyactivity.core.ui.StoneDark
+import com.example.emptyactivity.core.ui.StoneLight
 import kotlin.math.roundToInt
 
 /**

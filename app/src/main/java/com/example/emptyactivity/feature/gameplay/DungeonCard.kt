@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.components
+package com.example.emptyactivity.feature.gameplay
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -23,11 +23,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.emptyactivity.model.CardKind
-import com.example.emptyactivity.model.DungeonCardUi
-import com.example.emptyactivity.ui.theme.Gold
-import com.example.emptyactivity.ui.theme.NameplateDark
-import com.example.emptyactivity.ui.theme.TealFrame
+import com.example.emptyactivity.core.model.CardKind
+import com.example.emptyactivity.core.model.DungeonCardUi
+import com.example.emptyactivity.core.ui.Gold
+import com.example.emptyactivity.core.ui.NameplateDark
+import com.example.emptyactivity.core.ui.TealFrame
 
 /**
  * Draws one card: its frame colour and gradient depend on DungeonCardUi.kind, with the artwork

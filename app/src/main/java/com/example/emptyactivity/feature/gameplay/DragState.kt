@@ -1,7 +1,8 @@
-package com.example.emptyactivity.model
+package com.example.emptyactivity.feature.gameplay
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.example.emptyactivity.core.model.DungeonCardUi
 
 // drag and drop (partially Ai-generated)
 // how it pretty much works: each card reports its screen rectangle; while dragging, a COPY of the

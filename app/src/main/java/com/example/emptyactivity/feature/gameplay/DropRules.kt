@@ -1,8 +1,8 @@
-package com.example.emptyactivity.logic
+package com.example.emptyactivity.feature.gameplay
 
-import com.example.emptyactivity.model.CardKind
-import com.example.emptyactivity.model.DungeonCardUi
-import com.example.emptyactivity.model.SlotId
+import com.example.emptyactivity.core.model.CardKind
+import com.example.emptyactivity.core.model.DungeonCardUi
+import com.example.emptyactivity.core.model.SlotId
 
 /**
  * Decides whether card may be dropped on a slot.

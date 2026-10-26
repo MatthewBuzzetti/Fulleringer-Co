@@ -1,4 +1,4 @@
-package com.example.emptyactivity.model
+package com.example.emptyactivity.core.model
 
 import androidx.annotation.DrawableRes
 

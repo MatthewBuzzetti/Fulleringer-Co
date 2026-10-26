@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.components
+package com.example.emptyactivity.feature.gameplay
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,8 +11,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import com.example.emptyactivity.model.DungeonCardUi
-import com.example.emptyactivity.model.SlotId
+import com.example.emptyactivity.core.model.DungeonCardUi
+import com.example.emptyactivity.core.model.SlotId
 
 /**
  * The hero area: a Row of left slot, hero card and right slot. Each of the three reports its

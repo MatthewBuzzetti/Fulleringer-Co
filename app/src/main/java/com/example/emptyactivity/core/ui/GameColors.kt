@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.theme
+package com.example.emptyactivity.core.ui
 
 import androidx.compose.ui.graphics.Color
 

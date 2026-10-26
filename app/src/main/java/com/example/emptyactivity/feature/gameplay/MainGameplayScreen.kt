@@ -1,4 +1,4 @@
-package com.example.emptyactivity.screens
+package com.example.emptyactivity.feature.gameplay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -31,14 +31,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.emptyactivity.data.DungeonCardRow
-import com.example.emptyactivity.logic.canDrop
-import com.example.emptyactivity.model.DragState
-import com.example.emptyactivity.model.DungeonCardUi
-import com.example.emptyactivity.model.SlotId
-import com.example.emptyactivity.ui.components.DungeonCard
-import com.example.emptyactivity.ui.components.DungeonRow
-import com.example.emptyactivity.ui.components.HeroSection
-import com.example.emptyactivity.ui.components.TopSection
+import com.example.emptyactivity.core.model.DungeonCardUi
+import com.example.emptyactivity.core.model.SlotId
 import kotlin.math.roundToInt
 
 // I made it so that the gameplay screen composable calls 3 sections, hero section, and chest with coins on bottom
@@ -125,7 +119,9 @@ fun MainGameplayScreen(
             DungeonRow(
                 cards = board,
                 draggedIndex = drag?.fromIndex,
-                onDragStart = { i, card, topLeft, size -> drag = DragState(card, i, topLeft, size) },
+                onDragStart = { i, card, topLeft, size ->
+                    drag = DragState(card, i, topLeft, size)
+                },
                 onDrag = { amount ->
                     // Move the floating copy by the finger's movement, then update the hover slot
                     drag = drag?.let { it.copy(topLeft = it.topLeft + amount) }

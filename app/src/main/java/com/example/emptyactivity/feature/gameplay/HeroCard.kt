@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.components
+package com.example.emptyactivity.feature.gameplay
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,11 +25,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.emptyactivity.ui.theme.Gold
-import com.example.emptyactivity.ui.theme.GlowOrange
-import com.example.emptyactivity.ui.theme.HeartRed
-import com.example.emptyactivity.ui.theme.WoodDark
-import com.example.emptyactivity.ui.theme.WoodLight
+import com.example.emptyactivity.core.ui.Gold
+import com.example.emptyactivity.core.ui.GlowOrange
+import com.example.emptyactivity.core.ui.HeartRed
+import com.example.emptyactivity.core.ui.WoodDark
+import com.example.emptyactivity.core.ui.WoodLight
 
 /**
  * The hero card: orange glow behind it, a name input at the top, the hero img in the
