@@ -1,4 +1,4 @@
-package com.example.emptyactivity.ui.screens
+package com.example.emptyactivity.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
