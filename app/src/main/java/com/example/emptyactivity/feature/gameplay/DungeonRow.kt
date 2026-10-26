@@ -68,7 +68,7 @@ internal fun DungeonRow(
                     .weight(1f)
                     .aspectRatio(0.72f)
             ) {
-                //Large portion of Ai found within this part
+                // Large portion of Ai found within this part
                 if (card != null) {
                     // This card's rectangle in screen coordinates, kept up to date by onGloballyPositioned
                     var bounds by remember { mutableStateOf(Rect.Zero) }

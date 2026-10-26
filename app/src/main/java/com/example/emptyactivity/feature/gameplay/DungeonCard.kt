@@ -43,7 +43,7 @@ internal fun DungeonCard(card: DungeonCardUi, modifier: Modifier = Modifier) {
         CardKind.GOLD -> Gold
     }
 
-    //AI was used in determining color
+    // AI was used in determining color
     val bg = when (card.kind) {
         CardKind.MONSTER -> Brush.verticalGradient(
             listOf(Color(0xFFFF9A5A), Color(0xFFD64F86), Color(0xFF6A2F86))

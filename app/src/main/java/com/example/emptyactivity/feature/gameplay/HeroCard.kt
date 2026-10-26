@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.emptyactivity.core.ui.Gold
 import com.example.emptyactivity.core.ui.GlowOrange
+import com.example.emptyactivity.core.ui.Gold
 import com.example.emptyactivity.core.ui.HeartRed
 import com.example.emptyactivity.core.ui.WoodDark
 import com.example.emptyactivity.core.ui.WoodLight
@@ -47,9 +47,8 @@ internal fun HeroCard(
     heroName: String,
     onHeroNameChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    highlight: Color? = null,         // AI: outline colour while a monster hovers over the hero
+    highlight: Color? = null // AI: outline colour while a monster hovers over the hero
 ) {
-
     Box(
         modifier = modifier
             .aspectRatio(0.72f)
@@ -77,7 +76,6 @@ internal fun HeroCard(
             ),
         contentAlignment = Alignment.Center
     ) {
-
         // player name is here (component on slides say we need input field)
         TextField(
             value = heroName,
@@ -97,7 +95,6 @@ internal fun HeroCard(
                 bottom = 18.dp
             )
         )
-
 
         // HP plaque
         Box(
@@ -124,6 +121,5 @@ internal fun HeroCard(
                 Text("❤", color = HeartRed, fontSize = 14.sp)
             }
         }
-
     }
 }

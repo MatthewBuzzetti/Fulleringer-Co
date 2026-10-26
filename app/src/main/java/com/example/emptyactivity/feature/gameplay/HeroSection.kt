@@ -49,7 +49,7 @@ internal fun HeroSection(
                 content = slotContents[SlotId.LEFT],
                 modifier = Modifier
                     .weight(1f)
-                    .onGloballyPositioned { onSlotBounds(SlotId.LEFT, it.boundsInRoot()) } //Ai
+                    .onGloballyPositioned { onSlotBounds(SlotId.LEFT, it.boundsInRoot()) } // Ai
 
             )
             HeroCard(
@@ -59,7 +59,7 @@ internal fun HeroSection(
                 onHeroNameChange = onHeroNameChange,
                 modifier = Modifier
                     .weight(1.1f)
-                    .onGloballyPositioned { onSlotBounds(SlotId.HERO, it.boundsInRoot()) } //ai
+                    .onGloballyPositioned { onSlotBounds(SlotId.HERO, it.boundsInRoot()) } // ai
             )
             EmptySlot(
                 emoji = "🧤",
@@ -70,7 +70,5 @@ internal fun HeroSection(
 
             )
         }
-
-
     }
 }

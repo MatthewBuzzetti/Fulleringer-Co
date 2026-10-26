@@ -11,5 +11,4 @@ import com.example.emptyactivity.core.model.DungeonCardUi
 // In order to have this done I also needed to have the global Pixel Positioning of the
 // element on screen (which explains the multiple calls for onGloballyPositioned()
 
-
 data class DragState(val card: DungeonCardUi, val fromIndex: Int, val topLeft: Offset, val size: IntSize)

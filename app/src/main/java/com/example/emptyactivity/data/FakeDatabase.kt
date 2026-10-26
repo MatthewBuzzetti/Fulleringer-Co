@@ -2,7 +2,7 @@ package com.example.emptyactivity.data
 
 import androidx.compose.runtime.mutableStateListOf
 
-//Used to test the login page.
+// Used to test the login page.
 
 /**
  * Represents a user
@@ -72,7 +72,7 @@ object FakeUserDatabase {
     fun authenticate(usernameInput: String, passwordInput: String): User? {
         return users.find { user ->
             user.username.equals(usernameInput.trim(), ignoreCase = true) &&
-                    user.password == passwordInput
+                user.password == passwordInput
         }
     }
 }

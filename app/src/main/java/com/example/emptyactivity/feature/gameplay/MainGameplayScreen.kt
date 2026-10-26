@@ -30,9 +30,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.example.emptyactivity.data.DungeonCardRow
 import com.example.emptyactivity.core.model.DungeonCardUi
 import com.example.emptyactivity.core.model.SlotId
+import com.example.emptyactivity.data.DungeonCardRow
 import kotlin.math.roundToInt
 
 // I made it so that the gameplay screen composable calls 3 sections, hero section, and chest with coins on bottom
@@ -50,21 +50,19 @@ import kotlin.math.roundToInt
 fun MainGameplayScreen(
     hp: Int = 13,
     maxHp: Int = 13,
-    dungeonRow: List<DungeonCardUi> = DungeonCardRow, //the card row list we save up top is stored here
+    dungeonRow: List<DungeonCardUi> = DungeonCardRow // the card row list we save up top is stored here
 
 ) {
     // The four board cells; its nullable because null means that card was dropped and the cell is now empty.
-    val board = remember { mutableStateListOf<DungeonCardUi?>().apply { addAll(dungeonRow) } } //Ai assisted
+    val board = remember { mutableStateListOf<DungeonCardUi?>().apply { addAll(dungeonRow) } } // Ai assisted
     val slotContents = remember { mutableStateMapOf<SlotId, DungeonCardUi>() }
     val log = remember { mutableStateListOf<String>() }
 
-    var drag by remember { mutableStateOf<DragState?>(null) }     // card currently being dragged
-    var hoverSlot by remember { mutableStateOf<SlotId?>(null) }   // slot the card is hovering over
-    var rootOrigin by remember { mutableStateOf(Offset.Zero) }    // where this screen starts on the display
+    var drag by remember { mutableStateOf<DragState?>(null) } // card currently being dragged
+    var hoverSlot by remember { mutableStateOf<SlotId?>(null) } // slot the card is hovering over
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) } // where this screen starts on the display
     val slotBounds = remember { mutableMapOf<SlotId, Rect>() } //
     var heroName by rememberSaveable { mutableStateOf("") }
-
-
 
     /**
      * Returns the slot whose rectangle contains the centre of the dragged card, or null if the
@@ -75,7 +73,6 @@ fun MainGameplayScreen(
         val center = d.topLeft + Offset(d.size.width / 2f, d.size.height / 2f)
         return slotBounds.entries.firstOrNull { it.value.contains(center) }?.key
     }
-
 
     /**
      * function that is called when the finger lifts or the gesture is cancelled. Resolves the drop target and
@@ -103,7 +100,7 @@ fun MainGameplayScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onGloballyPositioned { rootOrigin = it.positionInRoot() } //Ai
+            .onGloballyPositioned { rootOrigin = it.positionInRoot() } // Ai
             .background(
                 Color(0xFF0B1F3A)
             )
@@ -129,7 +126,7 @@ fun MainGameplayScreen(
                 },
                 onDragEnd = { endDrag() }
             )
-            Spacer(Modifier.height(20.dp)) //researched to use "Spacers" since I did not know
+            Spacer(Modifier.height(20.dp)) // researched to use "Spacers" since I did not know
             HeroSection(
                 hp = hp,
                 maxHp = maxHp,
@@ -140,7 +137,6 @@ fun MainGameplayScreen(
                 modifier = Modifier.weight(1f)
             )
         }
-
 
         // AI: floating copy of the dragged card. Its the last child of the root Box, so it
         // draws above everything else
