@@ -1,4 +1,4 @@
-package com.example.assignment2_appdev
+package com.example.emptyactivity
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
