@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.navigation.compose.rememberNavController
 import com.example.emptyactivity.feature.about.AboutUsScreen
 import com.example.emptyactivity.feature.adventure.AdventureScreen
 import com.example.emptyactivity.feature.settings.SettingsScreen
@@ -25,8 +24,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MainNavigation(onSignOut: () -> Unit = {}) {
-    val navController = rememberNavController()
-    val pagerState = rememberPagerState(initialPage = 2) { 5 }
+    val pagerState = rememberPagerState(initialPage = 2)
 
     val scope = rememberCoroutineScope()
 
@@ -67,6 +65,7 @@ fun MainNavigation(onSignOut: () -> Unit = {}) {
         ) {
             HorizontalPager(
                 state = pagerState,
+                pageCount = 5,
                 modifier = Modifier
                     .weight(1f)
             ) { page ->
@@ -74,7 +73,7 @@ fun MainNavigation(onSignOut: () -> Unit = {}) {
                 when (page) {
                     0 -> ShopScreen()
                     1 -> HowToPlayScreen()
-                    2 -> AdventureScreen(navController = navController)
+                    2 -> AdventureScreen()
                     3 -> AboutUsScreen()
                     4 -> SettingsScreen(onSignOut = onSignOut)
                 }
