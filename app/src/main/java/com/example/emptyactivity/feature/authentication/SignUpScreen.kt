@@ -1,4 +1,4 @@
-package com.example.assignment2_login_screen
+﻿package com.example.emptyactivity.feature.authentication
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +30,10 @@ import androidx.compose.ui.unit.dp
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SignUpScreen(onSignUpSuccess: (username: String, displayName: String, relicOwnership: List<Boolean>) -> Unit) {
+fun SignUpScreen(
+    onSignUpSuccess: (username: String, displayName: String, relicOwnership: List<Boolean>) -> Unit,
+    onBackToLogin: () -> Unit = {}
+) {
     val userProvider = LocalUserProvider.current
     var displayName by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
@@ -129,6 +133,10 @@ fun SignUpScreen(onSignUpSuccess: (username: String, displayName: String, relicO
                 .height(50.dp)
         ) {
             Text(text = "Sign Up", style = MaterialTheme.typography.titleMedium)
+        }
+
+        TextButton(onClick = onBackToLogin) {
+            Text("Already have an account? Log in")
         }
     }
 }

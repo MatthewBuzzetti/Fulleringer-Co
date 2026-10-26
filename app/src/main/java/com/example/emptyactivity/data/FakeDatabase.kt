@@ -1,4 +1,4 @@
-package com.example.assignment2_login_screen
+package com.example.emptyactivity.data
 
 import androidx.compose.runtime.mutableStateListOf
 

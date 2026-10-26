@@ -1,6 +1,8 @@
-package com.example.assignment2_login_screen
+﻿package com.example.emptyactivity.feature.authentication
 
 import androidx.compose.runtime.compositionLocalOf
+import com.example.emptyactivity.data.FakeUserDatabase
+import com.example.emptyactivity.data.User
 
 /**
  * Provides the shared list of users to every screen through [LocalUserProvider].

@@ -1,4 +1,4 @@
-package com.example.assignment2_login_screen
+﻿package com.example.emptyactivity.feature.authentication
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (enteredUsername: String, displayName: String, relicOwnership: List<Boolean>) -> Unit
+    onLoginSuccess: (enteredUsername: String, displayName: String, relicOwnership: List<Boolean>) -> Unit,
+    onCreateAccount: () -> Unit = {}
 ) {
     val userProvider = LocalUserProvider.current
     var username by rememberSaveable { mutableStateOf("") }
@@ -121,6 +122,10 @@ fun LoginScreen(
                 text = "Login",
                 style = MaterialTheme.typography.titleMedium
             )
+        }
+
+        TextButton(onClick = onCreateAccount) {
+            Text("Don't have an account? Create one")
         }
     }
 }
