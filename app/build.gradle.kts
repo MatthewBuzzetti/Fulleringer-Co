@@ -41,6 +41,10 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        // False positives: AGP's lint can't read Kotlin 2.1 metadata
+        disable += "RememberReturnType"
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
