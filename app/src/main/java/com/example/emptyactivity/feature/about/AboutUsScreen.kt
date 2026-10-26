@@ -3,7 +3,16 @@ package com.example.emptyactivity.feature.about
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,62 +34,60 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.emptyactivity.R
-
 
 @Composable
 fun AboutUsScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val teamMembers = remember {
         listOf(
             TeamMember(
                 name = "Matthew \"Busy Bee\" Buzzetti",
                 description = "Sarah leads our creative team and brings years of experience in design and branding.",
-                imageRes = R.drawable.matthew
+                imageRes = R.drawable.matthew,
             ),
             TeamMember(
                 name = "Darcy \"Claude Commando\" Dilio",
                 description = "Michael is our product specialist, focused on building simple and enjoyable experiences.",
-                imageRes = R.drawable.darcy
+                imageRes = R.drawable.darcy,
             ),
             TeamMember(
                 name = "\"Sean LePage\"",
                 description = "Emily works closely with our customers to make sure every experience feels personal.",
-                imageRes = R.drawable.sean
+                imageRes = R.drawable.sean,
             ),
             TeamMember(
                 name = "Islam \"Diversity Hire\" Muhammed",
                 description = "Emily works closely with our customers to make sure every experience feels personal.",
-                imageRes = R.drawable.islam
+                imageRes = R.drawable.islam,
             ),
             TeamMember(
                 name = "Sarah Johnson",
                 description = "Sarah leads our creative team and brings years of experience in design and branding.",
-                imageRes = R.drawable.matthew
+                imageRes = R.drawable.matthew,
             ),
             TeamMember(
                 name = "Michael Chen",
                 description = "Michael is our product specialist, focused on building simple and enjoyable experiences.",
-                imageRes = R.drawable.darcy
+                imageRes = R.drawable.darcy,
             ),
             TeamMember(
                 name = "Emily Williams",
                 description = "Emily works closely with our customers to make sure every experience feels personal.",
-                imageRes = R.drawable.sean
+                imageRes = R.drawable.sean,
             ),
             TeamMember(
                 name = "Emily Williams",
                 description = "Emily works closely with our customers to make sure every experience feels personal.",
-                imageRes = R.drawable.islam
-            )
+                imageRes = R.drawable.islam,
+            ),
         )
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item {
             AboutHero()
@@ -88,12 +95,12 @@ fun AboutUsScreen(
 
         item {
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier.padding(horizontal = 20.dp),
             ) {
                 Text(
                     text = "Meet Our Team",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -101,7 +108,7 @@ fun AboutUsScreen(
                 Text(
                     text = "The people behind what we do.",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -109,7 +116,7 @@ fun AboutUsScreen(
         items(teamMembers) { member ->
             TeamMemberRow(
                 member = member,
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
     }
@@ -123,12 +130,12 @@ private fun CounterSection() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = "Button pressed: $clickCount times",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -136,7 +143,7 @@ private fun CounterSection() {
         Button(
             onClick = {
                 clickCount++
-            }
+            },
         ) {
             Text("Press Me")
         }
@@ -148,13 +155,13 @@ private fun AboutHero() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(240.dp)
+            .height(240.dp),
     ) {
         Image(
             painter = painterResource(R.drawable.matthew),
             contentDescription = "About us",
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         )
 
         Box(
@@ -164,22 +171,22 @@ private fun AboutHero() {
                     Brush.verticalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color.Black.copy(alpha = 0.75f)
-                        )
-                    )
-                )
+                            Color.Black.copy(alpha = 0.75f),
+                        ),
+                    ),
+                ),
         )
 
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(24.dp)
+                .padding(24.dp),
         ) {
             Text(
                 text = "About Us",
                 style = MaterialTheme.typography.displaySmall,
                 color = Color.White,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -187,7 +194,7 @@ private fun AboutHero() {
             Text(
                 text = "We build meaningful experiences with people at the heart of everything we do.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.9f)
+                color = Color.White.copy(alpha = 0.9f),
             )
         }
     }
@@ -196,12 +203,12 @@ private fun AboutHero() {
 @Composable
 private fun TeamMemberRow(
     member: TeamMember,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
             painter = painterResource(member.imageRes),
@@ -209,16 +216,16 @@ private fun TeamMemberRow(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(96.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(16.dp)),
         )
 
         Column(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         ) {
             Text(
                 text = member.name,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -226,7 +233,7 @@ private fun TeamMemberRow(
             Text(
                 text = member.description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -235,5 +242,5 @@ private fun TeamMemberRow(
 data class TeamMember(
     val name: String,
     val description: String,
-    @DrawableRes val imageRes: Int
+    @DrawableRes val imageRes: Int,
 )

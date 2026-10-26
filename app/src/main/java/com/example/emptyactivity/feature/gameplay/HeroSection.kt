@@ -32,16 +32,16 @@ internal fun HeroSection(
     onHeroNameChange: (String) -> Unit,
     slotContents: Map<SlotId, DungeonCardUi>,
     onSlotBounds: (SlotId, Rect) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             // AI: onGloballyPositioned comes BEFORE rotate so we record the unrotated rectangle
             EmptySlot(
@@ -49,7 +49,7 @@ internal fun HeroSection(
                 content = slotContents[SlotId.LEFT],
                 modifier = Modifier
                     .weight(1f)
-                    .onGloballyPositioned { onSlotBounds(SlotId.LEFT, it.boundsInRoot()) } //Ai
+                    .onGloballyPositioned { onSlotBounds(SlotId.LEFT, it.boundsInRoot()) }, // Ai
 
             )
             HeroCard(
@@ -59,18 +59,16 @@ internal fun HeroSection(
                 onHeroNameChange = onHeroNameChange,
                 modifier = Modifier
                     .weight(1.1f)
-                    .onGloballyPositioned { onSlotBounds(SlotId.HERO, it.boundsInRoot()) } //ai
+                    .onGloballyPositioned { onSlotBounds(SlotId.HERO, it.boundsInRoot()) }, // ai
             )
             EmptySlot(
                 emoji = "🧤",
                 content = slotContents[SlotId.RIGHT],
                 modifier = Modifier
                     .weight(1f)
-                    .onGloballyPositioned { onSlotBounds(SlotId.RIGHT, it.boundsInRoot()) } // ai
+                    .onGloballyPositioned { onSlotBounds(SlotId.RIGHT, it.boundsInRoot()) }, // ai
 
             )
         }
-
-
     }
 }

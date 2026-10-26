@@ -11,5 +11,10 @@ import androidx.annotation.DrawableRes
  * @property emoji placeholder artwork used when no image is supplied
  * @property imageRes optional drawable that replaces the emoji later on
  */
-data class DungeonCardUi(val name: String, val value: Int, val kind: CardKind, val emoji: String, @DrawableRes val imageRes: Int? = null
+data class DungeonCardUi(
+    val name: String,
+    val value: Int,
+    val kind: CardKind,
+    val emoji: String,
+    @DrawableRes val imageRes: Int? = null,
 )

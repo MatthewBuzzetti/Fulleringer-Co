@@ -33,7 +33,7 @@ fun MainNavigation(onSignOut: () -> Unit = {}) {
         "Tutorial",
         "Adventure",
         "About Us",
-        "Settings"
+        "Settings",
     )
 
     Scaffold(
@@ -51,23 +51,23 @@ fun MainNavigation(onSignOut: () -> Unit = {}) {
                         icon = {},
                         label = {
                             Text(name)
-                        }
+                        },
                     )
                 }
             }
-        }
+        },
     ) { innerPadding ->
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding),
         ) {
             HorizontalPager(
                 state = pagerState,
                 pageCount = 5,
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f),
             ) { page ->
 
                 when (page) {

@@ -49,26 +49,26 @@ internal fun DungeonRow(
     draggedIndex: Int?,
     onDragStart: (Int, DungeonCardUi, Offset, IntSize) -> Unit,
     onDrag: (Offset) -> Unit,
-    onDragEnd: () -> Unit
+    onDragEnd: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(listOf(StoneLight, StoneDark)),
-                RoundedCornerShape(18.dp)
+                RoundedCornerShape(18.dp),
             )
             .border(3.dp, Color(0xFF3D4856), RoundedCornerShape(18.dp))
             .padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         cards.forEachIndexed { index, card ->
             Box(
                 Modifier
                     .weight(1f)
-                    .aspectRatio(0.72f)
+                    .aspectRatio(0.72f),
             ) {
-                //Large portion of Ai found within this part
+                // Large portion of Ai found within this part
                 if (card != null) {
                     // This card's rectangle in screen coordinates, kept up to date by onGloballyPositioned
                     var bounds by remember { mutableStateOf(Rect.Zero) }
@@ -87,8 +87,8 @@ internal fun DungeonRow(
                                             bounds.topLeft,
                                             IntSize(
                                                 bounds.width.roundToInt(),
-                                                bounds.height.roundToInt()
-                                            )
+                                                bounds.height.roundToInt(),
+                                            ),
                                         )
                                     },
                                     onDrag = { change, amount ->
@@ -96,9 +96,9 @@ internal fun DungeonRow(
                                         onDrag(amount)
                                     },
                                     onDragEnd = onDragEnd,
-                                    onDragCancel = onDragEnd
+                                    onDragCancel = onDragEnd,
                                 )
-                            }
+                            },
                     )
                 }
             }

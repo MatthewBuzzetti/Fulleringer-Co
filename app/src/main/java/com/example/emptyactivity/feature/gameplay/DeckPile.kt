@@ -37,11 +37,11 @@ internal fun DeckPile(@DrawableRes imageRes: Int? = null) {
             .shadow(10.dp, RoundedCornerShape(12.dp))
             .background(
                 Brush.linearGradient(listOf(Color(0xFF4F7C74), Color(0xFF2E4E4A))),
-                RoundedCornerShape(12.dp)
+                RoundedCornerShape(12.dp),
             )
             .border(3.dp, Color(0xFFCFE3E0), RoundedCornerShape(12.dp))
             .padding(8.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         if (imageRes != null) {
             Image(painterResource(imageRes), null, contentScale = ContentScale.Fit)

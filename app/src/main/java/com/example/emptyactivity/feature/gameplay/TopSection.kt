@@ -13,28 +13,20 @@ import androidx.compose.ui.unit.dp
 
 /** Top area of the screen: a fixed-height Box that holds the deck pile. */
 @Composable
-internal fun TopSection(
-) {
+internal fun TopSection() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(280.dp)
+            .height(280.dp),
     ) {
-
-
         // Deck is called here (might put relic locks on it)
         Column(
             modifier = Modifier.align(Alignment.TopCenter).offset(y = 100.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(8.dp))
             DeckPile()
             Spacer(Modifier.height(60.dp))
-
         }
-
-
-
-
     }
 }

@@ -25,8 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.emptyactivity.core.ui.Gold
 import com.example.emptyactivity.core.ui.GlowOrange
+import com.example.emptyactivity.core.ui.Gold
 import com.example.emptyactivity.core.ui.HeartRed
 import com.example.emptyactivity.core.ui.WoodDark
 import com.example.emptyactivity.core.ui.WoodLight
@@ -47,9 +47,8 @@ internal fun HeroCard(
     heroName: String,
     onHeroNameChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    highlight: Color? = null,         // AI: outline colour while a monster hovers over the hero
+    highlight: Color? = null, // AI: outline colour while a monster hovers over the hero
 ) {
-
     Box(
         modifier = modifier
             .aspectRatio(0.72f)
@@ -57,27 +56,26 @@ internal fun HeroCard(
             .drawBehind {
                 drawRoundRect(
                     brush = Brush.radialGradient(
-                        listOf(GlowOrange.copy(alpha = 0.55f), Color.Transparent)
+                        listOf(GlowOrange.copy(alpha = 0.55f), Color.Transparent),
                     ),
                     topLeft = Offset(-24.dp.toPx(), -24.dp.toPx()),
                     size = Size(
                         size.width + 48.dp.toPx(),
-                        size.height + 48.dp.toPx()
-                    )
+                        size.height + 48.dp.toPx(),
+                    ),
                 )
             }
             .background(
                 Brush.verticalGradient(listOf(Color(0xFFFF8A3D), Color(0xFF7A2E1E))),
-                RoundedCornerShape(12.dp)
+                RoundedCornerShape(12.dp),
             )
             .border(
                 if (highlight != null) 5.dp else 3.dp,
                 highlight ?: Color(0xFFFFE08A),
-                RoundedCornerShape(12.dp)
+                RoundedCornerShape(12.dp),
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
-
         // player name is here (component on slides say we need input field)
         TextField(
             value = heroName,
@@ -87,17 +85,16 @@ internal fun HeroCard(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(6.dp)
+                .padding(6.dp),
         )
         Text(
             "🧙‍♂️",
             fontSize = 56.sp,
             modifier = Modifier.padding(
                 top = 35.dp,
-                bottom = 18.dp
-            )
+                bottom = 18.dp,
+            ),
         )
-
 
         // HP plaque
         Box(
@@ -108,22 +105,21 @@ internal fun HeroCard(
                 .height(28.dp)
                 .background(
                     Brush.verticalGradient(listOf(WoodLight, WoodDark)),
-                    RoundedCornerShape(6.dp)
+                    RoundedCornerShape(6.dp),
                 )
                 .border(2.dp, Gold, RoundedCornerShape(6.dp)),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "$hp/$maxHp",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
                 )
                 Spacer(Modifier.width(4.dp))
                 Text("❤", color = HeartRed, fontSize = 14.sp)
             }
         }
-
     }
 }

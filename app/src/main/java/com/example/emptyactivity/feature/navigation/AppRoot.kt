@@ -27,11 +27,11 @@ fun AppRoot() {
         when (stage) {
             AuthStage.LOGIN -> LoginScreen(
                 onLoginSuccess = { _, _, _ -> stage = AuthStage.LOGGED_IN },
-                onCreateAccount = { stage = AuthStage.SIGN_UP }
+                onCreateAccount = { stage = AuthStage.SIGN_UP },
             )
             AuthStage.SIGN_UP -> SignUpScreen(
                 onSignUpSuccess = { _, _, _ -> stage = AuthStage.LOGGED_IN },
-                onBackToLogin = { stage = AuthStage.LOGIN }
+                onBackToLogin = { stage = AuthStage.LOGIN },
             )
             AuthStage.LOGGED_IN -> MainNavigation(onSignOut = { stage = AuthStage.LOGIN })
         }

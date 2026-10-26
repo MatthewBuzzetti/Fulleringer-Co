@@ -2,7 +2,7 @@ package com.example.emptyactivity.data
 
 import androidx.compose.runtime.mutableStateListOf
 
-//Used to test the login page.
+// Used to test the login page.
 
 /**
  * Represents a user
@@ -18,7 +18,7 @@ data class User(
     val password: String,
     val displayName: String,
     val imageUrl: String = "",
-    val relicOwnership: List<Boolean> = listOf(false)
+    val relicOwnership: List<Boolean> = listOf(false),
 )
 
 /**
@@ -29,7 +29,7 @@ object FakeUserDatabase {
     private val users = mutableStateListOf(
         User("alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", listOf(false)),
         User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob", listOf(false)),
-        User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", listOf(false))
+        User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", listOf(false)),
     )
 
     fun getAllUsers(): List<User> = users.toList()
@@ -53,7 +53,7 @@ object FakeUserDatabase {
         password: String,
         displayName: String,
         imageUrl: String = "",
-        relicOwnership: List<Boolean> = listOf(false)
+        relicOwnership: List<Boolean> = listOf(false),
     ): Boolean {
         val cleanUsername = username.trim()
         if (users.any { it.username.equals(cleanUsername, ignoreCase = true) }) return false
@@ -72,7 +72,7 @@ object FakeUserDatabase {
     fun authenticate(usernameInput: String, passwordInput: String): User? {
         return users.find { user ->
             user.username.equals(usernameInput.trim(), ignoreCase = true) &&
-                    user.password == passwordInput
+                user.password == passwordInput
         }
     }
 }

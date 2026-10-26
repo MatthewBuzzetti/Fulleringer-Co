@@ -31,9 +31,9 @@ import com.example.emptyactivity.core.model.DungeonCardUi
 internal fun EmptySlot(
     emoji: String,
     modifier: Modifier = Modifier,
-    content: DungeonCardUi? = null,   // AI: card currently sitting in this slot, if any
-    highlight: Color? = null,         // AI: outline colour while a card hovers over the slot
-    @DrawableRes imageRes: Int? = null
+    content: DungeonCardUi? = null, // AI: card currently sitting in this slot, if any
+    highlight: Color? = null, // AI: outline colour while a card hovers over the slot
+    @DrawableRes imageRes: Int? = null,
 ) {
     Box(
         modifier = modifier
@@ -42,9 +42,9 @@ internal fun EmptySlot(
             .border(
                 if (highlight != null) 4.dp else 2.dp,
                 highlight ?: Color(0xFF2A2A2E),
-                RoundedCornerShape(14.dp)
+                RoundedCornerShape(14.dp),
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         if (content != null) {
             DungeonCard(content, Modifier.fillMaxSize())

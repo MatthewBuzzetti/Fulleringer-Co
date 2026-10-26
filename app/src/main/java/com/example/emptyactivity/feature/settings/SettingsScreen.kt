@@ -28,12 +28,12 @@ fun SettingsScreen(onSignOut: () -> Unit = {}) {
             .fillMaxSize()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = "Settings",
             fontSize = 28.sp,
-            modifier = Modifier.padding(bottom = 32.dp)
+            modifier = Modifier.padding(bottom = 32.dp),
         )
 
         Button(
@@ -41,7 +41,7 @@ fun SettingsScreen(onSignOut: () -> Unit = {}) {
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(50.dp),
         ) {
             Text("Sign Out", style = MaterialTheme.typography.titleMedium)
         }

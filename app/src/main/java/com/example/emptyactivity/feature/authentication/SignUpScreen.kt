@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SignUpScreen(
     onSignUpSuccess: (username: String, displayName: String, relicOwnership: List<Boolean>) -> Unit,
-    onBackToLogin: () -> Unit = {}
+    onBackToLogin: () -> Unit = {},
 ) {
     val userProvider = LocalUserProvider.current
     var displayName by rememberSaveable { mutableStateOf("") }
@@ -50,12 +50,12 @@ fun SignUpScreen(
             .fillMaxSize()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = "Create Account",
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 24.dp)
+            modifier = Modifier.padding(bottom = 24.dp),
         )
 
         OutlinedTextField(
@@ -65,7 +65,7 @@ fun SignUpScreen(
             singleLine = true,
             isError = displayNameError != null,
             supportingText = { displayNameError?.let { Text(it) } },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
 
         OutlinedTextField(
@@ -75,7 +75,7 @@ fun SignUpScreen(
             singleLine = true,
             isError = usernameError != null,
             supportingText = { usernameError?.let { Text(it) } },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
 
         OutlinedTextField(
@@ -86,7 +86,7 @@ fun SignUpScreen(
             visualTransformation = PasswordVisualTransformation(),
             isError = passwordError != null,
             supportingText = { passwordError?.let { Text(it) } },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
 
         OutlinedTextField(
@@ -97,7 +97,7 @@ fun SignUpScreen(
             visualTransformation = PasswordVisualTransformation(),
             isError = confirmError != null,
             supportingText = { confirmError?.let { Text(it) } },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
         )
 
         OutlinedTextField(
@@ -107,7 +107,7 @@ fun SignUpScreen(
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 16.dp)
+                .padding(bottom = 16.dp),
         )
 
         Button(
@@ -130,7 +130,7 @@ fun SignUpScreen(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(50.dp),
         ) {
             Text(text = "Sign Up", style = MaterialTheme.typography.titleMedium)
         }
