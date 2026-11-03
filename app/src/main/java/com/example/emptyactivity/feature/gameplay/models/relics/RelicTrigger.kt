@@ -1,5 +1,6 @@
 package com.example.emptyactivity.feature.gameplay.models.relics
 
+// relic trigger enum class, will dictate when a relic is triggered in game.
 enum class RelicTrigger {
     ON_GAME_START,
     ON_TURN_START,
