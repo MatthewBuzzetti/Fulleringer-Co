@@ -9,5 +9,6 @@ enum class RelicTrigger {
     ON_DUNGEON_ENTER,
     ON_ENEMY_DEFEATED,
     ON_DAMAGE_TAKEN,
-    ON_HEALING_GIVEN
+    ON_HEALING_GIVEN,
+    ON_ROOM_CLEARED
 }

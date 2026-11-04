@@ -79,6 +79,8 @@ class GameManager(
     // PLAYER MANAGEMENT
     // -------------------------
 
+    // TODO: ADD TO SLOT FUNCTIONALITY / RELIC TRIGGER
+
     // Applies damage to the player.
     fun takeDamage(amount: Int) {
         if (amount <= 0 || context.gameState.isGameOver) return

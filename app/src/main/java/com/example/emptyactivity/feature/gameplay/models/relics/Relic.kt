@@ -12,7 +12,7 @@ data class Relic(
     val description: String,
 
     // the amount of uses the relic has, certain relics may reset this value (kunai sts).
-    val maxUses: Int,
+    val maxUses: Int? = null,
 
     // the trigger that will activate effect.
     val trigger: RelicTrigger,
