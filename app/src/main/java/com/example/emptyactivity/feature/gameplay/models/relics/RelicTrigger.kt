@@ -11,5 +11,6 @@ enum class RelicTrigger {
     ON_DAMAGE_TAKEN,
     ON_HEALING_GIVEN,
     ON_ROOM_CLEARED,
-    ON_CARD_EQUIPPED
+    ON_CARD_EQUIPPED,
+    ON_CARD_STORED
 }

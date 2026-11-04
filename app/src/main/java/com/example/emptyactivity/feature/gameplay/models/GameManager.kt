@@ -105,6 +105,20 @@ class GameManager(
         }
 
         context.room.removeCard(roomIndex)
+        relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
+    }
+
+    // Stores a card in the player's backpack.
+    fun storeCard(roomIndex: Int) {
+        val card = context.room.cards[roomIndex] ?: return
+
+        if (card is Monster) return
+        if (context.player.backpack != null) return
+
+        context.player.backpack = card
+        context.room.removeCard(roomIndex)
+        relicManager.trigger(RelicTrigger.ON_CARD_STORED, context)
+
     }
 
     // Applies damage to the player.
