@@ -1,6 +1,10 @@
 package com.example.emptyactivity.feature.gameplay.models
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
 
+enum class HandSlot{
+    LEFT,
+    RIGHT
+}
 // data class to manage player stats and slots
 data class Player(
     var health: Int,

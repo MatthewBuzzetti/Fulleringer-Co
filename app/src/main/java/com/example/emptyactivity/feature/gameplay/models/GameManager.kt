@@ -1,5 +1,6 @@
 package com.example.emptyactivity.feature.gameplay.models
 
+import com.example.emptyactivity.feature.gameplay.models.cards.Monster
 import com.example.emptyactivity.feature.gameplay.models.relics.*
 
 // Handles game logic and coordinates changes to the game state.
@@ -79,7 +80,32 @@ class GameManager(
     // PLAYER MANAGEMENT
     // -------------------------
 
-    // TODO: ADD TO SLOT FUNCTIONALITY / RELIC TRIGGER
+    // removes a card from the room and equips it in the player's hand.
+    fun equipCard(roomIndex: Int, handSlot: HandSlot) {
+        val card = context.room.cards[roomIndex] ?: return
+
+        // we don't let monsters into the hand
+        if (card is Monster) return
+
+        // kotlin switch statement
+        when (handSlot) {
+            HandSlot.LEFT -> {
+                // if hand is not empty, return
+                if (context.player.leftHand != null) return
+                // equip card
+                context.player.leftHand = card
+            }
+
+            HandSlot.RIGHT -> {
+                // if hand is not empty, return
+                if (context.player.rightHand != null) return
+                // equip card
+                context.player.rightHand = card
+            }
+        }
+
+        context.room.removeCard(roomIndex)
+    }
 
     // Applies damage to the player.
     fun takeDamage(amount: Int) {
