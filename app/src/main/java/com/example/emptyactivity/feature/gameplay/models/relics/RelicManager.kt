@@ -6,10 +6,10 @@ class RelicManager {
     // we use the dict to store a trigger and then the relics associated with
     // that trigger, meaning we will only be checking for those relics when
     // we trigger them.
+    // TODO CHANGE THIS TO DICT USING TRIGGER INTO LIST OF RELICS INSTEAD OF SINGULAR EFFECT
     private val activeRelics = mutableMapOf<RelicTrigger, (GameContext) -> Unit>()
 
     fun addRelic(relic: Relic) {
-
         activeRelics[relic.trigger] = relic.effect
     }
 
