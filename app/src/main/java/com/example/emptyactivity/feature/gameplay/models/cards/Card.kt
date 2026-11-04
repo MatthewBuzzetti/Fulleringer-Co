@@ -4,5 +4,6 @@ package com.example.emptyactivity.feature.gameplay.models.cards
 abstract class Card(
     val id: String,
     val name: String,
-    val description: String
+    val description: String,
+    val value: Int
 )

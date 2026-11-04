@@ -5,5 +5,5 @@ class Weapon(
     id: String,
     name: String,
     description: String,
-    val damage: Int
-) : Card(id, name, description)
+    value: Int
+) : Card(id, name, description, value)

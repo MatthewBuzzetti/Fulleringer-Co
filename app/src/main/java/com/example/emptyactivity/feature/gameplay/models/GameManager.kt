@@ -1,6 +1,7 @@
 package com.example.emptyactivity.feature.gameplay.models
 
 import com.example.emptyactivity.feature.gameplay.models.cards.Monster
+import com.example.emptyactivity.feature.gameplay.models.cards.Weapon
 import com.example.emptyactivity.feature.gameplay.models.relics.*
 
 // Handles game logic and coordinates changes to the game state.
@@ -130,6 +131,26 @@ class GameManager(
         relicManager.trigger(RelicTrigger.ON_DAMAGE_TAKEN, context)
 
         checkGameOver()
+    }
+
+    fun moveBackpackToHand(handSlot: HandSlot) {
+        val card = context.player.backpack ?: return
+
+        if (card !is Weapon && card !is ) return
+
+        when (handSlot) {
+            HandSlot.LEFT -> {
+                if (context.player.leftHand != null) return
+                context.player.leftHand = card
+            }
+
+            HandSlot.RIGHT -> {
+                if (context.player.rightHand != null) return
+                context.player.rightHand = card
+            }
+        }
+
+        context.player.backpack = null
     }
 
     // Heals the player.

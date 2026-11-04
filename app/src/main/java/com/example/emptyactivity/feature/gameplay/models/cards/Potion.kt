@@ -6,5 +6,5 @@ class Potion(
     id: String,
     name: String,
     description: String,
-    val healing: Int
-) : Card(id, name, description)
+    value: Int
+) : Card(id, name, description, value)
