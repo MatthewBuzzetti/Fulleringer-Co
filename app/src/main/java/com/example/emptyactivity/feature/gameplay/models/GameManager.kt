@@ -1,14 +1,10 @@
 package com.example.emptyactivity.feature.gameplay.models
 
-import com.example.emptyactivity.feature.gameplay.models.relics.RelicManager
+import com.example.emptyactivity.feature.gameplay.models.relics.*
 
 // Handles game logic and coordinates changes to the game state.
-package com.example.emptyactivity.feature.gameplay.models
 
-import com.example.emptyactivity.feature.gameplay.models.relics.RelicManager
-import com.example.emptyactivity.feature.gameplay.models.relics.RelicTrigger
-
-// Handles game logic and coordinates changes to the game state.
+// IMPORTANT NOTE TO FELLOW CLASSMATES, WE WILL ONLY TRIGGER RELICS HERE, DON'T BE DOING IT IN OTHER FILES
 class GameManager(
     val context: GameContext,
     val relicManager: RelicManager
@@ -64,6 +60,8 @@ class GameManager(
     // CARD SELECTION
     // -------------------------
 
+    // TODO MAKE THIS WORK WITH UI
+
     // Selects a card in the room.
     fun selectCard(index: Int) {
         if (index !in context.room.cards.indices) return
@@ -87,7 +85,7 @@ class GameManager(
 
         context.player.takeDamage(amount)
 
-        relicManager.trigger(RelicTrigger.ON_DAMAGE, context)
+        relicManager.trigger(RelicTrigger.ON_DAMAGE_TAKEN, context)
 
         checkGameOver()
     }
@@ -98,22 +96,6 @@ class GameManager(
 
         context.player.heal(amount)
 
-        relicManager.trigger(RelicTrigger.ON_HEAL, context)
-    }
-
-    // -------------------------
-    // TURN MANAGEMENT
-    // -------------------------
-
-    fun startTurn() {
-        if (context.gameState.isGameOver) return
-
-        relicManager.trigger(RelicTrigger.ON_TURN_START, context)
-    }
-
-    fun endTurn() {
-        if (context.gameState.isGameOver) return
-
-        relicManager.trigger(RelicTrigger.ON_TURN_END, context)
+        relicManager.trigger(RelicTrigger.ON_HEALING_GIVEN, context)
     }
 }

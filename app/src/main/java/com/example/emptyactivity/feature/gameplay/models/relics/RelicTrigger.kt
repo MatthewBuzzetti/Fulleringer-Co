@@ -8,5 +8,6 @@ enum class RelicTrigger {
     ON_CARD_PLAYED,
     ON_DUNGEON_ENTER,
     ON_ENEMY_DEFEATED,
-    ON_DAMAGE_TAKEN
+    ON_DAMAGE_TAKEN,
+    ON_HEALING_GIVEN
 }
