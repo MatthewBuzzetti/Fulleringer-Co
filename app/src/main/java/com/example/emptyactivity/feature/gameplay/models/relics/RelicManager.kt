@@ -1,24 +1,27 @@
 package com.example.emptyactivity.feature.gameplay.models.relics
 import com.example.emptyactivity.feature.gameplay.models.GameContext
 
-class RelicManager {
-    // Maps are Kotlin's way of storing key-value pairs (Dictionaries),
-    // we use the dict to store a trigger and then the relics associated with
-    // that trigger, meaning we will only be checking for those relics when
-    // we trigger them.
-    // TODO CHANGE THIS TO DICT USING TRIGGER INTO LIST OF RELICS INSTEAD OF SINGULAR EFFECT
-    private val activeRelics = mutableMapOf<RelicTrigger, (GameContext) -> Unit>()
+import com.example.emptyactivity.feature.gameplay.models.relics.Relic
 
+class RelicManager {
+
+    // Stores relics grouped by their trigger. Using a Map (Dict) so we can access relics by trigger instead of looping through list of all relics.
+    private val activeRelics = mutableMapOf<RelicTrigger, MutableList<Relic>>()
+
+    // Adds a relic to the relic manager.
     fun addRelic(relic: Relic) {
-        activeRelics[relic.trigger] = relic.effect
+        activeRelics.getOrPut(relic.trigger) {
+            mutableListOf()
+        }.add(relic)
     }
 
-    // call all relics associated with the trigger by passing in the trigger and the gameContext.
+    // Calls every relic associated with the specified trigger.
     fun trigger(
         trigger: RelicTrigger,
         context: GameContext
-    ){
-        // triggers the lambda safely
-        activeRelics[trigger]?.invoke(context)
+    ) {
+        activeRelics[trigger]?.forEach { relic ->
+            relic.effect.invoke(context)
+        }
     }
 }
