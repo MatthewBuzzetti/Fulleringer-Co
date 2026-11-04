@@ -1,4 +1,4 @@
-package com.example.emptyactivity.feature.gameplay.models
+package com.example.emptyactivity.feature.gameplay.models.cards
 
 // Abstract class Card is meant as a base for the four card types.
 abstract class Card(

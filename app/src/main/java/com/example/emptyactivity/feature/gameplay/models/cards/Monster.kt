@@ -1,4 +1,4 @@
-package com.example.emptyactivity.feature.gameplay.models
+package com.example.emptyactivity.feature.gameplay.models.cards
 
 // Monster card class inheriting from Card.
 class Monster(

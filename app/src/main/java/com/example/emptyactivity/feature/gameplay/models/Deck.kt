@@ -1,5 +1,7 @@
 package com.example.emptyactivity.feature.gameplay.models
 
+import com.example.emptyactivity.feature.gameplay.models.cards.Card
+
 class Deck(
     // list of cards in the deck.
     val cards: MutableList<Card> = mutableListOf()
