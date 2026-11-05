@@ -12,7 +12,7 @@ import com.example.emptyactivity.feature.gameplay.models.relics.RelicTrigger
 class GameManager(
     val context: GameContext,
     val relicManager: RelicManager
-){
+) {
     var selectedCardIndex: Int? = null
         private set
 
@@ -132,7 +132,6 @@ class GameManager(
         context.player.backpack = card
         context.room.removeCard(roomIndex)
         relicManager.trigger(RelicTrigger.ON_CARD_STORED, context)
-
     }
 
     // Applies damage to the player.

@@ -4,7 +4,7 @@ import com.example.emptyactivity.feature.gameplay.models.cards.Card
 // Room class that holds the cards in the room. With functions to add and remove cards, also checks if the room is full or empty or if it is cleared.
 class Room {
 
-    //TODO MAKE THIS A CONST IN A CONFIG
+    // TODO MAKE THIS A CONST IN A CONFIG
     val CARDS_TO_CLEAR = 3
     val MAX_CARDS = 4
 
@@ -42,4 +42,3 @@ class Room {
     // checks if the room is cleared, meaning new cards must be drawn until full
     fun isCleared(): Boolean = cards.size == CARDS_TO_CLEAR
 }
-

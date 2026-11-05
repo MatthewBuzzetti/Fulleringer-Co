@@ -19,8 +19,8 @@ class RelicManager {
         trigger: RelicTrigger,
         context: GameContext
     ) {
-
-        activeRelics[trigger]?.forEach { relic -> relic.effect.invoke(context)
+        activeRelics[trigger]?.forEach { relic ->
+            relic.effect.invoke(context)
         }
     }
 }
