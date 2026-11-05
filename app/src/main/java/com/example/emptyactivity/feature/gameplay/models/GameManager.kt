@@ -1,6 +1,7 @@
 package com.example.emptyactivity.feature.gameplay.models
 
 import com.example.emptyactivity.feature.gameplay.models.cards.Monster
+import com.example.emptyactivity.feature.gameplay.models.cards.Shield
 import com.example.emptyactivity.feature.gameplay.models.cards.Weapon
 import com.example.emptyactivity.feature.gameplay.models.relics.*
 
@@ -47,6 +48,7 @@ class GameManager(
             val card = context.deck.drawCard() ?: break
             context.room.addCard(card)
         }
+        relicManager.trigger(RelicTrigger.ON_ROOM_FILLED, context)
     }
 
     // Removes all remaining cards from the room.
@@ -80,6 +82,16 @@ class GameManager(
     // -------------------------
     // PLAYER MANAGEMENT
     // -------------------------
+
+    fun takeDamageFromEnemy(amount: Int) {
+        if (amount <= 0 || context.gameState.isGameOver) return
+        context.player.takeDamage(amount)
+        // TODO: SHOULD WE HAVE THIS BEFORE OR AFTER? IDFK
+        relicManager.trigger(RelicTrigger.ON_DAMAGE_TAKEN, context)
+        checkGameOver()
+    }
+
+    // TODO DEAL DAMAGE TO ENEMY, TRIGGER , IF KILLS ENEMY, TRIGGER RELIC
 
     // removes a card from the room and equips it in the player's hand.
     fun equipCard(roomIndex: Int, handSlot: HandSlot) {
@@ -136,7 +148,7 @@ class GameManager(
     fun moveBackpackToHand(handSlot: HandSlot) {
         val card = context.player.backpack ?: return
 
-        if (card !is Weapon && card !is ) return
+        if (card !is Weapon && card !is Shield) return
 
         when (handSlot) {
             HandSlot.LEFT -> {
@@ -151,6 +163,7 @@ class GameManager(
         }
 
         context.player.backpack = null
+        relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
     }
 
     // Heals the player.
