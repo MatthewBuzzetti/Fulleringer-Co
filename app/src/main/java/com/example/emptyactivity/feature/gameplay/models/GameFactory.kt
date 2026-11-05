@@ -1,6 +1,5 @@
 package com.example.emptyactivity.feature.gameplay.models
 
-import com.example.emptyactivity.feature.gameplay.models.*
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicManager
 
@@ -9,7 +8,6 @@ import com.example.emptyactivity.feature.gameplay.models.relics.RelicManager
 object GameFactory {
 
     fun createGame(): GameManager {
-
         // Create the player.
         val player = Player(
             health = 20,

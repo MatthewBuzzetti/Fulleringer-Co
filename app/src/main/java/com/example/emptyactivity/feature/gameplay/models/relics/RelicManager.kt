@@ -1,7 +1,6 @@
 package com.example.emptyactivity.feature.gameplay.models.relics
-import com.example.emptyactivity.feature.gameplay.models.GameContext
 
-import com.example.emptyactivity.feature.gameplay.models.relics.Relic
+import com.example.emptyactivity.feature.gameplay.models.GameContext
 
 class RelicManager {
     // TODO: Implement a max amount of relics.
@@ -21,8 +20,7 @@ class RelicManager {
         context: GameContext
     ) {
 
-        activeRelics[trigger]?.forEach { relic ->
-            relic.effect.invoke(context)
+        activeRelics[trigger]?.forEach { relic -> relic.effect.invoke(context)
         }
     }
 }

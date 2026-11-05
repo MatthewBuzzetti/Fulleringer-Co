@@ -1,8 +1,5 @@
 package com.example.emptyactivity.feature.gameplay.models.relics
 
-import com.example.emptyactivity.feature.gameplay.models.relics.Relic
-import com.example.emptyactivity.feature.gameplay.models.GameContext
-
 // Stores all relics available in the game.
 object RelicRegistry {
 

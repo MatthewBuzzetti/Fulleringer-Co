@@ -3,7 +3,8 @@ package com.example.emptyactivity.feature.gameplay.models
 import com.example.emptyactivity.feature.gameplay.models.cards.Monster
 import com.example.emptyactivity.feature.gameplay.models.cards.Shield
 import com.example.emptyactivity.feature.gameplay.models.cards.Weapon
-import com.example.emptyactivity.feature.gameplay.models.relics.*
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicManager
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicTrigger
 
 // Handles game logic and coordinates changes to the game state.
 
@@ -11,7 +12,7 @@ import com.example.emptyactivity.feature.gameplay.models.relics.*
 class GameManager(
     val context: GameContext,
     val relicManager: RelicManager
-) {
+){
     var selectedCardIndex: Int? = null
         private set
 
