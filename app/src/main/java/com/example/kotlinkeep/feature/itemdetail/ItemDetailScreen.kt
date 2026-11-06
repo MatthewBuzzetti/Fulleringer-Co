@@ -6,27 +6,37 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.kotlinkeep.core.model.ShopItem
 import com.example.kotlinkeep.core.ui.DarkBackground
+import com.example.kotlinkeep.feature.shop.PurchaseResult
 
 /**
- * Displays the details of a single item passed via navigation route parameters.
+ * Displays the details of a single relic and lets the player buy it with gold.
  *
- * @param name The name parameter decoded from the navigation route.
- * @param price The formatted price parameter decoded from the route.
- * @param imageUrl The image web URL parameter decoded from the route.
- * @param onBackClick Navigation callback to pop the current screen off the stack.
+ * @param item The relic being previewed.
+ * @param gold Gold the player currently owns.
+ * @param owned True when the player already bought this relic.
+ * @param onBuyClick Attempts the purchase, returning why it succeeded or was refused.
+ * @param onBackClick Navigation callback that returns to the shop grid.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ItemDetailScreen(
-    name: String,
-    price: String,
-    imageUrl: String,
+    item: ShopItem,
+    gold: Int,
+    owned: Boolean,
+    onBuyClick: () -> PurchaseResult,
     onBackClick: () -> Unit
 ) {
+    var feedback by remember(item.id) { mutableStateOf<PurchaseResult?>(null) }
+
     Scaffold(
         topBar = { ItemDetailHeader(onBackClick = onBackClick) },
         containerColor = DarkBackground
@@ -39,9 +49,13 @@ fun ItemDetailScreen(
             contentAlignment = Alignment.TopCenter
         ) {
             ItemDetailCard(
-                name = name,
-                price = price,
-                imageUrl = imageUrl
+                name = item.name,
+                price = item.price,
+                imageUrl = item.imageUrl,
+                gold = gold,
+                owned = owned,
+                feedback = feedback,
+                onBuyClick = { feedback = onBuyClick() }
             )
         }
     }

@@ -22,18 +22,31 @@ private enum class AuthStage { LOGIN, SIGN_UP, LOGGED_IN }
 fun AppRoot() {
     val userProvider = remember { UserProvider() }
     var stage by rememberSaveable { mutableStateOf(AuthStage.LOGIN) }
+    var currentUsername by rememberSaveable { mutableStateOf("") }
 
     CompositionLocalProvider(LocalUserProvider provides userProvider) {
         when (stage) {
             AuthStage.LOGIN -> LoginScreen(
-                onLoginSuccess = { _, _, _ -> stage = AuthStage.LOGGED_IN },
+                onLoginSuccess = { username, _, _ ->
+                    currentUsername = username.trim()
+                    stage = AuthStage.LOGGED_IN
+                },
                 onCreateAccount = { stage = AuthStage.SIGN_UP }
             )
             AuthStage.SIGN_UP -> SignUpScreen(
-                onSignUpSuccess = { _, _, _ -> stage = AuthStage.LOGGED_IN },
+                onSignUpSuccess = { username, _, _ ->
+                    currentUsername = username.trim()
+                    stage = AuthStage.LOGGED_IN
+                },
                 onBackToLogin = { stage = AuthStage.LOGIN }
             )
-            AuthStage.LOGGED_IN -> MainNavigation(onSignOut = { stage = AuthStage.LOGIN })
+            AuthStage.LOGGED_IN -> MainNavigation(
+                username = currentUsername,
+                onSignOut = {
+                    currentUsername = ""
+                    stage = AuthStage.LOGIN
+                }
+            )
         }
     }
 }

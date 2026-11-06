@@ -26,12 +26,16 @@ import com.example.kotlinkeep.core.ui.TextMuted
  * Stateless 2-column grid rendering all shop items.
  *
  * @param items List of [ShopItem] objects to render in the grid.
+ * @param ownedIds Ids of the relics the player already bought.
+ * @param gold Gold the player currently owns, used to flag unaffordable relics.
  * @param onItemClick Callback triggered when an item card is clicked.
  * @param modifier Layout modifier applied to the outer container.
  */
 @Composable
 fun ShopGrid(
     items: List<ShopItem>,
+    ownedIds: Set<String>,
+    gold: Int,
     onItemClick: (ShopItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -44,7 +48,7 @@ fun ShopGrid(
     ) {
         if (items.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No items added yet.", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
+                Text("No relics match your search.", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
             }
         } else {
             LazyVerticalGrid(
@@ -54,7 +58,12 @@ fun ShopGrid(
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(items, key = { it.id }) { item ->
-                    ShopCard(item = item, onClick = { onItemClick(item) })
+                    ShopCard(
+                        item = item,
+                        owned = item.id in ownedIds,
+                        canAfford = gold >= item.price,
+                        onClick = { onItemClick(item) }
+                    )
                 }
             }
         }

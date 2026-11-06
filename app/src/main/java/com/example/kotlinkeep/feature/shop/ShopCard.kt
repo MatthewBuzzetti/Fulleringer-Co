@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -24,20 +25,40 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.kotlinkeep.core.model.ShopItem
+import com.example.kotlinkeep.core.ui.EnchantedGold
+import com.example.kotlinkeep.core.ui.HeartRed
+import com.example.kotlinkeep.core.ui.PriceOrange
 
 /**
- * Displays a shop item as a product card.
+ * Displays a shop relic as a product card.
  *
- * The card shows the product image, price, and availability status.
+ * The card shows the relic image, its gold price, and whether the player already owns it
+ * or cannot afford it yet.
  *
  * @param item The [ShopItem] containing the product image and price.
+ * @param owned True when the player already bought this relic.
+ * @param canAfford True when the player has at least [ShopItem.price] gold.
+ * @param onClick Callback triggered when the card is tapped.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShopCard(
     item: ShopItem,
+    owned: Boolean = false,
+    canAfford: Boolean = true,
     onClick: (() -> Unit)? = null
 ) {
+    val statusText = when {
+        owned -> "Owned"
+        canAfford -> "Available now"
+        else -> "Not enough gold"
+    }
+    val statusColor = when {
+        owned -> EnchantedGold
+        canAfford -> Color.Gray
+        else -> HeartRed
+    }
+
     Card(
         onClick = { onClick?.invoke() },
         modifier = Modifier.fillMaxWidth(),
@@ -70,25 +91,28 @@ fun ShopCard(
                     model = item.imageUrl,
                     contentDescription = item.name,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(if (owned || canAfford) 1f else 0.45f)
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = item.price,
+                text = "${item.price} Gold",
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFE67E22)
+                color = PriceOrange
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Available now",
+                text = statusText,
                 fontSize = 12.sp,
-                color = Color.Gray
+                fontWeight = if (owned) FontWeight.Bold else FontWeight.Normal,
+                color = statusColor
             )
         }
     }
