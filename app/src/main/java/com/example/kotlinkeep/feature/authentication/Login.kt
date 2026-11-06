@@ -26,12 +26,12 @@ import androidx.compose.ui.unit.dp
  * A basic login screen for user authentication.
  *
  * @param onLoginSuccess A callback lambda triggered after successful
- * authentication. Returns the entered username, display name, and relic ownership list.
+ * authentication. Returns the entered username, display name, and the relic ids the user owns.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (enteredUsername: String, displayName: String, relicOwnership: List<Boolean>) -> Unit,
+    onLoginSuccess: (enteredUsername: String, displayName: String, ownedRelicIds: Set<String>) -> Unit,
     onCreateAccount: () -> Unit = {}
 ) {
     val userProvider = LocalUserProvider.current
@@ -121,7 +121,7 @@ fun LoginScreen(
                     if (authenticatedUser != null) {
                         loginErrorMessage = null
                         // Pass exact typed username alongside the display name
-                        onLoginSuccess(username, authenticatedUser.displayName, authenticatedUser.relicOwnership)
+                        onLoginSuccess(username, authenticatedUser.displayName, authenticatedUser.ownedRelicIds)
                     } else {
                         loginErrorMessage = "Invalid username or password"
                     }

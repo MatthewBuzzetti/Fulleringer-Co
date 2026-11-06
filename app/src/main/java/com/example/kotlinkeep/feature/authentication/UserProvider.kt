@@ -21,8 +21,8 @@ class UserProvider {
         password: String,
         displayName: String,
         imageUrl: String = "",
-        relicOwnership: List<Boolean> = listOf(false)
-    ): Boolean = FakeUserDatabase.addUser(username, password, displayName, imageUrl, relicOwnership)
+        ownedRelicIds: Set<String> = emptySet()
+    ): Boolean = FakeUserDatabase.addUser(username, password, displayName, imageUrl, ownedRelicIds)
 
     fun removeUser(username: String) = FakeUserDatabase.removeUser(username)
 }
