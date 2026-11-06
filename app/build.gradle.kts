@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.emptyactivity"
+    namespace = "com.example.kotlinkeep"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.emptyactivity"
+        applicationId = "com.example.kotlinkeep"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
