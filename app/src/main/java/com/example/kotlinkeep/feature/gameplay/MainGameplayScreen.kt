@@ -51,8 +51,8 @@ private val InvalidDropColor = HeartRed
 fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
     MainGameplayContent(
         state = viewModel.uiState,
-        canPlay = viewModel::canPlay,
-        onPlayCard = { index, slot -> viewModel.playCard(index, slot) },
+        canDrop = viewModel::canDrop,
+        onDrop = { source, slot -> viewModel.drop(source, slot) },
         onRestart = viewModel::restart
     )
 }
@@ -66,15 +66,15 @@ fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
  * floating drag overlay drawn on top of it.
  *
  * @param state the current run to draw
- * @param canPlay whether the room card at an index may be dropped on a slot (used for highlights)
- * @param onPlayCard called when a card is dropped on a slot; the game decides if it is allowed
+ * @param canDrop whether the card picked up from a source may be dropped on a slot (used for highlights)
+ * @param onDrop called when a card is dropped on a slot; the game decides if it is allowed
  * @param onRestart called by the "Play again" button once the run is over
  */
 @Composable
 internal fun MainGameplayContent(
     state: GameUiState,
-    canPlay: (Int, SlotId) -> Boolean,
-    onPlayCard: (Int, SlotId) -> Unit,
+    canDrop: (DragSource, SlotId) -> Boolean,
+    onDrop: (DragSource, SlotId) -> Unit,
     onRestart: () -> Unit
 ) {
     var drag by remember { mutableStateOf<DragState?>(null) } // card currently being dragged
@@ -105,7 +105,7 @@ internal fun MainGameplayContent(
             val target = slotAt(d)
 
             if (target != null) {
-                onPlayCard(d.fromIndex, target)
+                onDrop(d.source, target)
             }
         }
 
@@ -113,12 +113,20 @@ internal fun MainGameplayContent(
         hoverSlot = null
     }
 
+    /** Moves the floating copy by the finger's movement, then updates the hover slot. */
+    fun moveDrag(amount: Offset) {
+        drag = drag?.let { it.copy(topLeft = it.topLeft + amount) }
+        hoverSlot = drag?.let { slotAt(it) }
+    }
+
     // green outline if the hovered slot accepts the dragged card, red if it doesn't
     val highlights = buildMap {
         val d = drag
         val slot = hoverSlot
-        if (d != null && slot != null) {
-            put(slot, if (canPlay(d.fromIndex, slot)) ValidDropColor else InvalidDropColor)
+        // no outline when the backpack card is still over its own slot
+        val overOwnSlot = d?.source == DragSource.Backpack && slot == SlotId.BACKPACK
+        if (d != null && slot != null && !overOwnSlot) {
+            put(slot, if (canDrop(d.source, slot)) ValidDropColor else InvalidDropColor)
         }
     }
 
@@ -140,17 +148,13 @@ internal fun MainGameplayContent(
             Spacer(Modifier.height(20.dp))
             DungeonRow(
                 cards = state.room,
-                draggedIndex = drag?.fromIndex,
+                draggedIndex = (drag?.source as? DragSource.Room)?.index,
                 onDragStart = { i, card, topLeft, size ->
                     if (!state.isGameOver) {
-                        drag = DragState(card, i, topLeft, size)
+                        drag = DragState(card, DragSource.Room(i), topLeft, size)
                     }
                 },
-                onDrag = { amount ->
-                    // Move the floating copy by the finger's movement, then update the hover slot
-                    drag = drag?.let { it.copy(topLeft = it.topLeft + amount) }
-                    hoverSlot = drag?.let { slotAt(it) }
-                },
+                onDrag = ::moveDrag,
                 onDragEnd = { endDrag() }
             )
             Spacer(Modifier.height(20.dp)) // researched to use "Spacers" since I did not know
@@ -161,6 +165,15 @@ internal fun MainGameplayContent(
                 onHeroNameChange = { heroName = it },
                 leftHand = state.leftHand,
                 rightHand = state.rightHand,
+                backpack = state.backpack,
+                isBackpackDragged = drag?.source == DragSource.Backpack,
+                onBackpackDragStart = { card, topLeft, size ->
+                    if (!state.isGameOver) {
+                        drag = DragState(card, DragSource.Backpack, topLeft, size)
+                    }
+                },
+                onDrag = ::moveDrag,
+                onDragEnd = { endDrag() },
                 highlights = highlights,
                 onSlotBounds = { id, rect -> slotBounds[id] = rect },
                 modifier = Modifier.weight(1f)
@@ -244,8 +257,8 @@ private fun MainGameplayScreenPreview() {
     val game = GameFactory.createGame().also { it.startGame() }
     MainGameplayContent(
         state = game.toUiState(),
-        canPlay = { _, _ -> true },
-        onPlayCard = { _, _ -> },
+        canDrop = { _, _ -> true },
+        onDrop = { _, _ -> },
         onRestart = {}
     )
 }

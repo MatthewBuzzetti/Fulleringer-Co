@@ -12,4 +12,13 @@ import com.example.emptyactivity.feature.gameplay.models.cards.Card
 // In order to have this done I also needed to have the global Pixel Positioning of the
 // element on screen (which explains the multiple calls for onGloballyPositioned()
 
-data class DragState(val card: Card, val fromIndex: Int, val topLeft: Offset, val size: IntSize)
+/** Where the dragged card was picked up from. */
+sealed interface DragSource {
+    /** A card in the dungeon row, at [index]. */
+    data class Room(val index: Int) : DragSource
+
+    /** The card stored in the backpack. */
+    data object Backpack : DragSource
+}
+
+data class DragState(val card: Card, val source: DragSource, val topLeft: Offset, val size: IntSize)
