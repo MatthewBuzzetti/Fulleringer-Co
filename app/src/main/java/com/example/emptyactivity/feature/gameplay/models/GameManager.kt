@@ -73,9 +73,14 @@ class GameManager(
 
     // Checks whether the card at roomIndex may be played on target, without changing anything.
     // Monsters and potions go on the hero; weapons and shields go into an empty hand slot.
+    // Anything except a monster can be stored in the backpack while it's empty.
     fun canPlay(roomIndex: Int, target: PlayTarget): Boolean {
         if (context.gameState.isGameOver) return false
         val card = context.room.cards.getOrNull(roomIndex) ?: return false
+
+        if (target == PlayTarget.BACKPACK) {
+            return card !is Monster && context.player.backpack == null
+        }
 
         return when (card) {
             is Monster, is Potion -> target == PlayTarget.HERO
@@ -91,10 +96,15 @@ class GameManager(
         if (!canPlay(roomIndex, target)) return false
         val card = context.room.cards[roomIndex] ?: return false
 
-        when (card) {
-            is Monster -> fightMonster(roomIndex, card)
-            is Potion -> drinkPotion(roomIndex, card)
-            is Weapon, is Shield -> equipCard(roomIndex, target.toHandSlot() ?: return false)
+        // storing counts as moving a card out of the room, so it goes through here too
+        if (target == PlayTarget.BACKPACK) {
+            storeCard(roomIndex)
+        } else {
+            when (card) {
+                is Monster -> fightMonster(roomIndex, card)
+                is Potion -> drinkPotion(roomIndex, card)
+                is Weapon, is Shield -> equipCard(roomIndex, target.toHandSlot() ?: return false)
+            }
         }
 
         relicManager.trigger(RelicTrigger.ON_CARD_PLAYED, context)
@@ -233,15 +243,37 @@ class GameManager(
         checkGameOver()
     }
 
-    fun moveBackpackToHand(handSlot: HandSlot) {
-        val card = context.player.backpack ?: return
+    // Checks whether the backpack card can be moved into handSlot (the hand must be empty).
+    fun canMoveBackpackToHand(handSlot: HandSlot): Boolean {
+        if (context.gameState.isGameOver) return false
+        val card = context.player.backpack ?: return false
 
-        if (card !is Weapon && card !is Shield) return
-        if (context.player.cardIn(handSlot) != null) return
+        return card !is Monster && context.player.cardIn(handSlot) == null
+    }
 
-        context.player.setCardIn(handSlot, card)
+    // Takes the backpack card out into an empty hand. Weapons and shields get equipped; a potion
+    // is drunk right away (it only heals now, not when it was stored).
+    // This doesn't count toward clearing the room since the card isn't coming from the room.
+    // Returns false (and changes nothing) if the move is not allowed.
+    fun moveBackpackToHand(handSlot: HandSlot): Boolean {
+        if (!canMoveBackpackToHand(handSlot)) return false
+        val card = context.player.backpack ?: return false
+
         context.player.backpack = null
-        relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
+
+        when (card) {
+            // TODO: once rounds exist, the used potion should stay in this hand until the round ends
+            is Potion -> {
+                context.gameState.potionsUsed++
+                heal(card.value)
+            }
+            is Weapon, is Shield -> {
+                context.player.setCardIn(handSlot, card)
+                relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
+            }
+            is Monster -> return false // never stored, canMoveBackpackToHand refuses it
+        }
+        return true
     }
 
     // Heals the player.
