@@ -8,4 +8,7 @@ class GameState {
     var damageTaken: Int = 0
     var healthHealed: Int = 0
     var isGameOver: Boolean = false
+
+    // true when the run ended because the player got through the whole deck
+    var isVictory: Boolean = false
 }

@@ -28,4 +28,11 @@ class Deck(
     fun shuffle() {
         cards.shuffle()
     }
+
+    // number of cards left in the deck.
+    val size: Int
+        get() = cards.size
+
+    // checks if there are no cards left to draw.
+    fun isEmpty(): Boolean = cards.isEmpty()
 }

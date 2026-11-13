@@ -25,4 +25,18 @@ data class Player(
         health += amount
         if (health > maxHealth) health = maxHealth
     }
+
+    // returns the card held in the given hand slot, or null if it's empty
+    fun cardIn(handSlot: HandSlot): Card? = when (handSlot) {
+        HandSlot.LEFT -> leftHand
+        HandSlot.RIGHT -> rightHand
+    }
+
+    // puts a card (or null to empty it) into the given hand slot
+    fun setCardIn(handSlot: HandSlot, card: Card?) {
+        when (handSlot) {
+            HandSlot.LEFT -> leftHand = card
+            HandSlot.RIGHT -> rightHand = card
+        }
+    }
 }
