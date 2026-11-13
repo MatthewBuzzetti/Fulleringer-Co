@@ -244,6 +244,115 @@ class GameManagerTest {
         assertEquals(1, triggered)
     }
 
+    // -------------------------
+    // Backpack
+    // -------------------------
+
+    @Test
+    fun backpackTakesWeaponsShieldsAndPotionsButNotMonsters() {
+        val game = startedGame(monster(3), weapon(2), shield(2), potion(2))
+
+        assertFalse(game.canPlay(0, PlayTarget.BACKPACK))
+        assertTrue(game.canPlay(1, PlayTarget.BACKPACK))
+        assertTrue(game.canPlay(2, PlayTarget.BACKPACK))
+        assertTrue(game.canPlay(3, PlayTarget.BACKPACK))
+    }
+
+    @Test
+    fun fullBackpackRefusesAnotherCard() {
+        val game = startedGame(weapon(2), shield(2), potion(2), monster(2))
+
+        assertTrue(game.playCard(0, PlayTarget.BACKPACK))
+
+        assertFalse(game.canPlay(1, PlayTarget.BACKPACK))
+        assertFalse(game.playCard(2, PlayTarget.BACKPACK))
+        assertTrue(game.player.backpack is Weapon)
+    }
+
+    @Test
+    fun storingAPotionDoesNotHeal() {
+        val game = startedGame(monster(5), potion(4), monster(2), monster(2))
+        game.playCard(0, PlayTarget.HERO)
+
+        game.playCard(1, PlayTarget.BACKPACK)
+
+        assertEquals(15, game.player.health)
+        assertTrue(game.player.backpack is Potion)
+        assertEquals(0, game.state.potionsUsed)
+    }
+
+    @Test
+    fun storingCountsTowardClearingTheRoomAndBackpackSurvivesRefill() {
+        val stored = shield(3)
+        val game = startedGame(
+            stored,
+            potion(2),
+            potion(3),
+            monster(2),
+            monster(4),
+            monster(5),
+            monster(6)
+        )
+
+        game.playCard(0, PlayTarget.BACKPACK)
+        game.playCard(1, PlayTarget.HERO)
+        game.playCard(2, PlayTarget.HERO) // 3rd card out of the row -> refill
+
+        assertTrue(game.context.room.isFull())
+        assertEquals(0, game.context.deck.size)
+        assertSame(stored, game.player.backpack)
+    }
+
+    @Test
+    fun storedPotionHealsOnlyWhenMovedToAnEmptyHand() {
+        val game = startedGame(monster(6), potion(4), monster(2), monster(2), monster(2))
+        game.playCard(0, PlayTarget.HERO)
+        game.playCard(1, PlayTarget.BACKPACK)
+        assertEquals(14, game.player.health)
+
+        assertTrue(game.moveBackpackToHand(HandSlot.LEFT))
+
+        assertEquals(18, game.player.health)
+        assertNull(game.player.backpack)
+        assertNull(game.player.leftHand)
+        assertEquals(1, game.state.potionsUsed)
+    }
+
+    @Test
+    fun storedWeaponOnlyMovesIntoAnEmptyHand() {
+        val game = startedGame(weapon(2), weapon(5), monster(2), monster(2), monster(2))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.playCard(1, PlayTarget.BACKPACK)
+
+        assertFalse(game.canMoveBackpackToHand(HandSlot.LEFT))
+        assertFalse(game.moveBackpackToHand(HandSlot.LEFT))
+        assertTrue(game.player.backpack is Weapon)
+
+        assertTrue(game.moveBackpackToHand(HandSlot.RIGHT))
+        assertEquals(5, game.player.rightHand?.value)
+        assertNull(game.player.backpack)
+    }
+
+    @Test
+    fun movingFromBackpackDoesNotCountTowardClearingTheRoom() {
+        val game = startedGame(shield(2), monster(2), monster(3), monster(4), monster(5))
+        game.playCard(0, PlayTarget.BACKPACK)
+        game.playCard(1, PlayTarget.HERO)
+
+        game.moveBackpackToHand(HandSlot.LEFT)
+
+        assertEquals(2, game.room.count { it != null })
+        assertEquals(1, game.context.deck.size)
+    }
+
+    @Test
+    fun emptyBackpackCannotBeMoved() {
+        val game = startedGame(monster(2), monster(2), monster(2), monster(2))
+
+        assertFalse(game.canMoveBackpackToHand(HandSlot.LEFT))
+        assertFalse(game.moveBackpackToHand(HandSlot.LEFT))
+    }
+
     @Test
     fun startingDeckHasEveryCardTypeAndUniqueIds() {
         val deck = GameFactory.createStartingDeck()
