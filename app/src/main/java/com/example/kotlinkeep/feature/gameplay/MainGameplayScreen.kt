@@ -1,6 +1,7 @@
 package com.example.kotlinkeep.feature.gameplay
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,10 +10,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,38 +27,56 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.example.kotlinkeep.core.model.DungeonCardUi
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.emptyactivity.feature.gameplay.models.GameFactory
 import com.example.kotlinkeep.core.model.SlotId
-import com.example.kotlinkeep.data.DungeonCardRow
+import com.example.kotlinkeep.core.ui.HeartRed
 import kotlin.math.roundToInt
+
+// outline colours while a dragged card hovers over a slot
+private val ValidDropColor = Color(0xFF66D96B)
+private val InvalidDropColor = HeartRed
+
+/**
+ * The game screen. The run itself (health, room, hands, deck) lives in [GameplayViewModel];
+ * this composable only reads its [GameUiState] and sends drops to it.
+ */
+@Composable
+fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
+    MainGameplayContent(
+        state = viewModel.uiState,
+        canPlay = viewModel::canPlay,
+        onPlayCard = { index, slot -> viewModel.playCard(index, slot) },
+        onRestart = viewModel::restart
+    )
+}
 
 // I made it so that the gameplay screen composable calls 3 sections, hero section, and chest with coins on bottom
 /**
- * The whole game screen. It owns every piece of mutable state (state hoisting) and passes
- * plain values and callbacks down, so the child composables stay stateless
+ * The whole game screen, without the ViewModel (so it can be previewed). It owns the drag and
+ * drop state (state hoisting) and passes plain values and callbacks down, so the child
+ * composables stay stateless.
  * Layout is a Column of three sections (deck, dungeon row, hero area) inside a Box, with a
  * floating drag overlay drawn on top of it.
  *
- * @param hp heros current health shown on the HP plaque
- * @param maxHp heros maximum health shown on the HP plaque
- * @param dungeonRow the cards used to fill the board initially
+ * @param state the current run to draw
+ * @param canPlay whether the room card at an index may be dropped on a slot (used for highlights)
+ * @param onPlayCard called when a card is dropped on a slot; the game decides if it is allowed
+ * @param onRestart called by the "Play again" button once the run is over
  */
 @Composable
-fun MainGameplayScreen(
-    hp: Int = 13,
-    maxHp: Int = 13,
-    dungeonRow: List<DungeonCardUi> = DungeonCardRow // the card row list we save up top is stored here
-
+internal fun MainGameplayContent(
+    state: GameUiState,
+    canPlay: (Int, SlotId) -> Boolean,
+    onPlayCard: (Int, SlotId) -> Unit,
+    onRestart: () -> Unit
 ) {
-    // The four board cells; its nullable because null means that card was dropped and the cell is now empty.
-    val board = remember { mutableStateListOf<DungeonCardUi?>().apply { addAll(dungeonRow) } } // Ai assisted
-    val slotContents = remember { mutableStateMapOf<SlotId, DungeonCardUi>() }
-    val log = remember { mutableStateListOf<String>() }
-
     var drag by remember { mutableStateOf<DragState?>(null) } // card currently being dragged
     var hoverSlot by remember { mutableStateOf<SlotId?>(null) } // slot the card is hovering over
     var rootOrigin by remember { mutableStateOf(Offset.Zero) } // where this screen starts on the display
@@ -75,8 +94,9 @@ fun MainGameplayScreen(
     }
 
     /**
-     * function that is called when the finger lifts or the gesture is cancelled. Resolves the drop target and
-     * either rejects the drop or applies it (fills the empty slot).
+     * function that is called when the finger lifts or the gesture is cancelled. Finds the slot
+     * under the card and asks the game to play it there; if the move isn't allowed nothing
+     * changes and the card stays in the room.
      */
     fun endDrag() {
         val d = drag
@@ -84,17 +104,22 @@ fun MainGameplayScreen(
         if (d != null) {
             val target = slotAt(d)
 
-            if (target != null && canDrop(d.card, target, slotContents.containsKey(target))) {
-                board[d.fromIndex] = null
-
-                if (target != SlotId.HERO) {
-                    slotContents[target] = d.card
-                }
+            if (target != null) {
+                onPlayCard(d.fromIndex, target)
             }
         }
 
         drag = null
         hoverSlot = null
+    }
+
+    // green outline if the hovered slot accepts the dragged card, red if it doesn't
+    val highlights = buildMap {
+        val d = drag
+        val slot = hoverSlot
+        if (d != null && slot != null) {
+            put(slot, if (canPlay(d.fromIndex, slot)) ValidDropColor else InvalidDropColor)
+        }
     }
 
     Box(
@@ -111,13 +136,15 @@ fun MainGameplayScreen(
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            TopSection()
+            TopSection(deckCount = state.deckCount)
             Spacer(Modifier.height(20.dp))
             DungeonRow(
-                cards = board,
+                cards = state.room,
                 draggedIndex = drag?.fromIndex,
                 onDragStart = { i, card, topLeft, size ->
-                    drag = DragState(card, i, topLeft, size)
+                    if (!state.isGameOver) {
+                        drag = DragState(card, i, topLeft, size)
+                    }
                 },
                 onDrag = { amount ->
                     // Move the floating copy by the finger's movement, then update the hover slot
@@ -128,11 +155,13 @@ fun MainGameplayScreen(
             )
             Spacer(Modifier.height(20.dp)) // researched to use "Spacers" since I did not know
             HeroSection(
-                hp = hp,
-                maxHp = maxHp,
+                hp = state.hp,
+                maxHp = state.maxHp,
                 heroName = heroName,
                 onHeroNameChange = { heroName = it },
-                slotContents = slotContents,
+                leftHand = state.leftHand,
+                rightHand = state.rightHand,
+                highlights = highlights,
                 onSlotBounds = { id, rect -> slotBounds[id] = rect },
                 modifier = Modifier.weight(1f)
             )
@@ -160,6 +189,51 @@ fun MainGameplayScreen(
                 DungeonCard(d.card, Modifier.fillMaxSize())
             }
         }
+
+        if (state.isGameOver) {
+            GameOverOverlay(
+                isVictory = state.isVictory,
+                enemiesKilled = state.enemiesKilled,
+                onRestart = onRestart,
+                modifier = Modifier.zIndex(20f)
+            )
+        }
+    }
+}
+
+/** Shown on top of the board when the run ends, with a button to start a new run. */
+@Composable
+private fun GameOverOverlay(
+    isVictory: Boolean,
+    enemiesKilled: Int,
+    onRestart: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.75f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                if (isVictory) "Dungeon cleared!" else "You have fallen",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 28.sp
+            )
+            Text(
+                "Monsters defeated: $enemiesKilled",
+                color = Color.White,
+                fontSize = 16.sp
+            )
+            Button(onClick = onRestart) {
+                Text("Play again")
+            }
+        }
     }
 }
 
@@ -167,5 +241,11 @@ fun MainGameplayScreen(
 @Preview(showBackground = true)
 @Composable
 private fun MainGameplayScreenPreview() {
-    MainGameplayScreen()
+    val game = GameFactory.createGame().also { it.startGame() }
+    MainGameplayContent(
+        state = game.toUiState(),
+        canPlay = { _, _ -> true },
+        onPlayCard = { _, _ -> },
+        onRestart = {}
+    )
 }

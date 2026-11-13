@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -27,7 +28,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.example.kotlinkeep.core.model.DungeonCardUi
+import com.example.emptyactivity.feature.gameplay.models.cards.Card
 import com.example.kotlinkeep.core.ui.StoneDark
 import com.example.kotlinkeep.core.ui.StoneLight
 import kotlin.math.roundToInt
@@ -37,7 +38,7 @@ import kotlin.math.roundToInt
  * shape when a card is removed. Each card detects drag gestures and reports its own screen
  * rectangle ( the actual drag state is hoisted to through the callbacks.)
  *
- * @param cards the board; null cells render as empty space
+ * @param cards the room; null cells render as empty space
  * @param draggedIndex index of the card being dragged (its original is hidden), or null
  * @param onDragStart called with the card's index, the card, its top-left corner and size in pixels
  * @param onDrag called with the finger movement (pixels) since the last event
@@ -45,12 +46,18 @@ import kotlin.math.roundToInt
  */
 @Composable
 internal fun DungeonRow(
-    cards: List<DungeonCardUi?>,
+    cards: List<Card?>,
     draggedIndex: Int?,
-    onDragStart: (Int, DungeonCardUi, Offset, IntSize) -> Unit,
+    onDragStart: (Int, Card, Offset, IntSize) -> Unit,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit
 ) {
+    // pointerInput below only restarts when its card changes, so read the newest callbacks
+    // through these instead of capturing the ones from the first composition
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDrag by rememberUpdatedState(onDrag)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -78,10 +85,10 @@ internal fun DungeonRow(
                             .fillMaxSize()
                             .alpha(if (draggedIndex == index) 0f else 1f) // hide original while its copy floats
                             .onGloballyPositioned { bounds = it.boundsInRoot() }
-                            .pointerInput(card) {
+                            .pointerInput(card, index) {
                                 detectDragGestures(
                                     onDragStart = {
-                                        onDragStart(
+                                        currentOnDragStart(
                                             index,
                                             card,
                                             bounds.topLeft,
@@ -93,10 +100,10 @@ internal fun DungeonRow(
                                     },
                                     onDrag = { change, amount ->
                                         change.consume()
-                                        onDrag(amount)
+                                        currentOnDrag(amount)
                                     },
-                                    onDragEnd = onDragEnd,
-                                    onDragCancel = onDragEnd
+                                    onDragEnd = { currentOnDragEnd() },
+                                    onDragCancel = { currentOnDragEnd() }
                                 )
                             }
                     )

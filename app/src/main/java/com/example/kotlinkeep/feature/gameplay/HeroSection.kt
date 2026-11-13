@@ -8,10 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import com.example.kotlinkeep.core.model.DungeonCardUi
+import com.example.emptyactivity.feature.gameplay.models.cards.Card
 import com.example.kotlinkeep.core.model.SlotId
 
 /**
@@ -20,7 +21,9 @@ import com.example.kotlinkeep.core.model.SlotId
  *
  * @param heroName current text of the name field (its hoisted)
  * @param onHeroNameChange called as the user types
- * @param slotContents cards currently placed in the side slots
+ * @param leftHand card held in the left slot, or null
+ * @param rightHand card held in the right slot, or null
+ * @param highlights outline colour for each slot a dragged card is hovering over
  * @param onSlotBounds receives (slot, rectangle in screen pixels) whenever a slot is laid out
  */
 
@@ -30,7 +33,9 @@ internal fun HeroSection(
     maxHp: Int,
     heroName: String,
     onHeroNameChange: (String) -> Unit,
-    slotContents: Map<SlotId, DungeonCardUi>,
+    leftHand: Card?,
+    rightHand: Card?,
+    highlights: Map<SlotId, Color>,
     onSlotBounds: (SlotId, Rect) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -46,7 +51,8 @@ internal fun HeroSection(
             // AI: onGloballyPositioned comes BEFORE rotate so we record the unrotated rectangle
             EmptySlot(
                 emoji = "🧤",
-                content = slotContents[SlotId.LEFT],
+                content = leftHand,
+                highlight = highlights[SlotId.LEFT],
                 modifier = Modifier
                     .weight(1f)
                     .onGloballyPositioned { onSlotBounds(SlotId.LEFT, it.boundsInRoot()) } // Ai
@@ -57,13 +63,15 @@ internal fun HeroSection(
                 maxHp = maxHp,
                 heroName = heroName,
                 onHeroNameChange = onHeroNameChange,
+                highlight = highlights[SlotId.HERO],
                 modifier = Modifier
                     .weight(1.1f)
                     .onGloballyPositioned { onSlotBounds(SlotId.HERO, it.boundsInRoot()) } // ai
             )
             EmptySlot(
                 emoji = "🧤",
-                content = slotContents[SlotId.RIGHT],
+                content = rightHand,
+                highlight = highlights[SlotId.RIGHT],
                 modifier = Modifier
                     .weight(1f)
                     .onGloballyPositioned { onSlotBounds(SlotId.RIGHT, it.boundsInRoot()) } // ai
