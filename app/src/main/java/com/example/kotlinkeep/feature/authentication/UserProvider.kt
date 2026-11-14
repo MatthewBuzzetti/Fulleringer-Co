@@ -2,13 +2,15 @@
 
 import androidx.compose.runtime.compositionLocalOf
 import com.example.kotlinkeep.data.FakeUserDatabase
+import com.example.kotlinkeep.data.FirestoreRepository
 import com.example.kotlinkeep.data.User
 
 /**
- * Provides the shared list of users to every screen through [LocalUserProvider].
- * The backing data lives in [FakeUserDatabase], which is observable by Compose.
+ * Provides the shared list of users and Firestore access through [LocalUserProvider].
  */
-class UserProvider {
+class UserProvider(
+    val firestoreRepository: FirestoreRepository = FirestoreRepository()
+) {
     val users: List<User> get() = FakeUserDatabase.getAllUsers()
 
     fun authenticate(username: String, password: String): User? =

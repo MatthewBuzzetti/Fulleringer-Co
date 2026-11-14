@@ -11,22 +11,17 @@ import androidx.compose.runtime.mutableStateListOf
  * @property password the password of the user.
  * @property displayName the display name of the user.
  * @property imageUrl the URL of the user's profile image.
- * @property gold the gold this account has left to spend in the shop.
- * @property ownedRelicIds ids of the shop relics this account has bought.
+ * @property relicOwnership whether the user owns each relic, in the same order as the relic list.
  */
 data class User(
-    val username: String,
-    val password: String,
-    val displayName: String,
+    val username: String = "",
+    val password: String = "",
+    val displayName: String = "",
     val imageUrl: String = "",
-    var gold: Int = DEFAULT_GOLD,
-    var ownedRelicIds: Set<String> = emptySet()
-) {
-    companion object {
-        /** Gold every dummy account starts with. */
-        const val DEFAULT_GOLD = 500
-    }
-}
+    val gold: Int = 0,
+    val relicOwnership: List<Boolean> = listOf(false),
+    val relics: List<String> = emptyList()
+)
 
 /**
  * A mock database of users.
@@ -34,9 +29,9 @@ data class User(
  */
 object FakeUserDatabase {
     private val users = mutableStateListOf(
-        User("alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice"),
-        User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob"),
-        User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin")
+        User("alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", gold = 100, relicOwnership = listOf(false)),
+        User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob", gold = 50, relicOwnership = listOf(false)),
+        User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", gold = 500, relicOwnership = listOf(false))
     )
 
     fun getAllUsers(): List<User> = users.toList()
@@ -52,7 +47,7 @@ object FakeUserDatabase {
     /**
      * Adds a new user if the username is not already taken.
      *
-     * @param ownedRelicIds relics the new account already owns; empty for a brand new user.
+     * @param relicOwnership ownership flags aligned with the relic list.
      * @return true if the user was added, false if the username already exists.
      */
     fun addUser(
@@ -60,13 +55,11 @@ object FakeUserDatabase {
         password: String,
         displayName: String,
         imageUrl: String = "",
-        ownedRelicIds: Set<String> = emptySet()
+        relicOwnership: List<Boolean> = listOf(false)
     ): Boolean {
         val cleanUsername = username.trim()
         if (users.any { it.username.equals(cleanUsername, ignoreCase = true) }) return false
-        users.add(
-            User(cleanUsername, password, displayName.trim(), imageUrl.trim(), ownedRelicIds = ownedRelicIds)
-        )
+        users.add(User(cleanUsername, password, displayName.trim(), imageUrl.trim(), relicOwnership = relicOwnership.toList()))
         return true
     }
 

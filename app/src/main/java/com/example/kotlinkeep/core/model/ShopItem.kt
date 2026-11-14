@@ -1,17 +1,16 @@
 package com.example.kotlinkeep.core.model
-
+import java.util.UUID
 /**
  * Core data class representing an individual item in the shop catalog.
  *
- * @property id Stable identifier of the item. It is what gets saved locally when the relic
- * is bought, so it must not be random.
+ * @property id Unique identifier for the item (defaults to a randomly generated UUID).
  * @property name The display title/name of the item.
- * @property price The cost of the item in gold.
+ * @property price The formatted price string (e.g., "$25.00").
  * @property imageUrl The web URL or resource string pointing to the item's image.
  */
 data class ShopItem(
-    val id: String,
-    val name: String,
-    val price: Int,
-    val imageUrl: String
+    val id: String = UUID.randomUUID().toString(),
+    val name: String = "",
+    val price: String = "",
+    val imageUrl: String = ""
 )
