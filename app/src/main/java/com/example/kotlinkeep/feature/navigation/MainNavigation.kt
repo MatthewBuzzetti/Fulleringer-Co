@@ -12,36 +12,49 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.kotlinkeep.data.ShopStorage
 import com.example.kotlinkeep.feature.about.AboutUsScreen
 import com.example.kotlinkeep.feature.adventure.AdventureScreen
+import com.example.kotlinkeep.feature.authentication.LocalUserProvider
 import com.example.kotlinkeep.feature.gameplay.MainGameplayScreen
 import com.example.kotlinkeep.feature.settings.SettingsScreen
 import com.example.kotlinkeep.feature.shop.ShopScreen
+import com.example.kotlinkeep.feature.shop.ShopState
 import com.example.kotlinkeep.feature.tutorial.HowToPlayScreen
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun MainNavigation(onSignOut: () -> Unit = {}) {
+fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = "home") {
-        composable("home") { HomeTabs(navController, onSignOut) }
+        composable("home") { HomeTabs(navController, username, onSignOut) }
         composable("gameplay") { MainGameplayScreen() }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeTabs(navController: NavController, onSignOut: () -> Unit) {
+private fun HomeTabs(navController: NavController, username: String, onSignOut: () -> Unit) {
     val pagerState = rememberPagerState(initialPage = 2) { 5 }
 
     val scope = rememberCoroutineScope()
+
+    // Gold and relics belong to the signed-in account: they are read from the dummy user record,
+    // kept here so they survive tab swipes, and saved locally so they survive app restarts.
+    val context = LocalContext.current.applicationContext
+    val user = LocalUserProvider.current.findByUsername(username)
+    val shopState = remember(username) {
+        user?.let { ShopState(user = it, storage = ShopStorage(context, it.username)) }
+    }
 
     val pageNames = listOf(
         "Shop",
@@ -85,7 +98,7 @@ private fun HomeTabs(navController: NavController, onSignOut: () -> Unit) {
             ) { page ->
 
                 when (page) {
-                    0 -> ShopScreen()
+                    0 -> shopState?.let { ShopScreen(shop = it) }
                     1 -> HowToPlayScreen()
                     2 -> AdventureScreen(navController)
                     3 -> AboutUsScreen()

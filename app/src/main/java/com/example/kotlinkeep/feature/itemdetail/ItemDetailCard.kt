@@ -1,44 +1,62 @@
 package com.example.kotlinkeep.feature.itemdetail
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.kotlinkeep.core.ui.DarkBackground
 import com.example.kotlinkeep.core.ui.DarkSurface
+import com.example.kotlinkeep.core.ui.EnchantedGold
+import com.example.kotlinkeep.core.ui.HeartRed
 import com.example.kotlinkeep.core.ui.PriceOrange
 import com.example.kotlinkeep.core.ui.SketchBorderDark
+import com.example.kotlinkeep.core.ui.TextMuted
 import com.example.kotlinkeep.core.ui.TextWhite
+import com.example.kotlinkeep.feature.shop.PurchaseResult
 
 /**
- * Stateless card composable rendering full details and high-res image of a selected artifact.
+ * Stateless card composable rendering full details, the player's gold and the purchase action.
  *
  * @param name Display title of the item.
- * @param price Display price of the item.
- * @param imageUrl Web URL pointing to the item's image.
+ * @param price Gold cost of the item.
+ * @param imageRes Drawable resource with the item's artwork.
+ * @param gold Gold the player currently owns.
+ * @param owned True when the player already bought this relic.
+ * @param feedback Result of the latest purchase attempt, or null before any attempt.
+ * @param onBuyClick Callback triggered when the buy button is pressed.
  */
 @Composable
 fun ItemDetailCard(
     name: String,
-    price: String,
-    imageUrl: String
+    price: Int,
+    @DrawableRes imageRes: Int,
+    gold: Int,
+    owned: Boolean,
+    feedback: PurchaseResult?,
+    onBuyClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -57,8 +75,8 @@ fun ItemDetailCard(
                     .background(DarkBackground),
                 contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = imageUrl,
+                Image(
+                    painter = painterResource(imageRes),
                     contentDescription = name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -78,11 +96,75 @@ fun ItemDetailCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = price,
+                text = "$price Gold",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = PriceOrange
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "🪙", fontSize = 14.sp)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Your gold: $gold",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = EnchantedGold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = onBuyClick,
+                enabled = !owned,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EnchantedGold,
+                    contentColor = DarkBackground,
+                    disabledContainerColor = SketchBorderDark,
+                    disabledContentColor = TextMuted
+                )
+            ) {
+                Text(
+                    text = if (owned) "Already owned" else "Buy for $price Gold",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (!owned && gold < price) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "You need ${price - gold} more gold.",
+                    fontSize = 14.sp,
+                    color = HeartRed
+                )
+            }
+
+            val currentFeedback = feedback
+            if (currentFeedback != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = when (currentFeedback) {
+                        PurchaseResult.PURCHASED -> "Purchased! -$price Gold"
+                        PurchaseResult.ALREADY_OWNED -> "You already own $name."
+                        PurchaseResult.NOT_ENOUGH_GOLD -> "Not enough gold."
+                    },
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = when (currentFeedback) {
+                        PurchaseResult.PURCHASED -> EnchantedGold
+                        PurchaseResult.ALREADY_OWNED -> TextMuted
+                        PurchaseResult.NOT_ENOUGH_GOLD -> HeartRed
+                    }
+                )
+            }
         }
     }
 }

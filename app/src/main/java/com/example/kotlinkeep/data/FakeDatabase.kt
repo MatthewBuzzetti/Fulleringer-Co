@@ -11,17 +11,24 @@ import androidx.compose.runtime.mutableStateListOf
  * @property password the password of the user.
  * @property displayName the display name of the user.
  * @property imageUrl the URL of the user's profile image.
+ * @property gold the gold this account has left to spend in the shop.
  * @property relicOwnership whether the user owns each relic, in the same order as the relic list.
+ * @property relics ids of the shop relics this account has bought.
  */
 data class User(
     val username: String = "",
     val password: String = "",
     val displayName: String = "",
     val imageUrl: String = "",
-    val gold: Int = 0,
+    var gold: Int = DEFAULT_GOLD,
     val relicOwnership: List<Boolean> = listOf(false),
-    val relics: List<String> = emptyList()
-)
+    var relics: List<String> = emptyList()
+) {
+    companion object {
+        /** Gold every new dummy account starts with. */
+        const val DEFAULT_GOLD = 500
+    }
+}
 
 /**
  * A mock database of users.
@@ -29,7 +36,7 @@ data class User(
  */
 object FakeUserDatabase {
     private val users = mutableStateListOf(
-        User("alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", gold = 100, relicOwnership = listOf(false)),
+        User("Alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", gold = 100, relicOwnership = listOf(false)),
         User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob", gold = 50, relicOwnership = listOf(false)),
         User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", gold = 500, relicOwnership = listOf(false))
     )
@@ -47,19 +54,17 @@ object FakeUserDatabase {
     /**
      * Adds a new user if the username is not already taken.
      *
-     * @param relicOwnership ownership flags aligned with the relic list.
      * @return true if the user was added, false if the username already exists.
      */
     fun addUser(
         username: String,
         password: String,
         displayName: String,
-        imageUrl: String = "",
-        relicOwnership: List<Boolean> = listOf(false)
+        imageUrl: String = ""
     ): Boolean {
         val cleanUsername = username.trim()
         if (users.any { it.username.equals(cleanUsername, ignoreCase = true) }) return false
-        users.add(User(cleanUsername, password, displayName.trim(), imageUrl.trim(), relicOwnership = relicOwnership.toList()))
+        users.add(User(cleanUsername, password, displayName.trim(), imageUrl.trim()))
         return true
     }
 

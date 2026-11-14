@@ -26,12 +26,12 @@ import androidx.compose.ui.unit.dp
  * A screen that creates a new user through the [UserProvider].
  *
  * @param onSignUpSuccess a callback lambda triggered after the user is added.
- * Returns the username, display name, and initial relic ownership list of the new user.
+ * Returns the username and display name of the new user.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignUpScreen(
-    onSignUpSuccess: (username: String, displayName: String, relicOwnership: List<Boolean>) -> Unit,
+    onSignUpSuccess: (username: String, displayName: String) -> Unit,
     onBackToLogin: () -> Unit = {}
 ) {
     val userProvider = LocalUserProvider.current
@@ -120,9 +120,8 @@ fun SignUpScreen(
                 val valid = listOf(displayNameError, usernameError, passwordError, confirmError)
                     .all { it == null }
                 if (valid) {
-                    val relicOwnership = listOf(false)
-                    if (userProvider.addUser(username, password, displayName, imageUrl, relicOwnership)) {
-                        onSignUpSuccess(username.trim(), displayName.trim(), relicOwnership)
+                    if (userProvider.addUser(username, password, displayName, imageUrl)) {
+                        onSignUpSuccess(username.trim(), displayName.trim())
                     } else {
                         usernameError = "Username is already taken"
                     }
