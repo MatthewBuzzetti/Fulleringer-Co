@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "655445317454",
+    "project_id": "kotlins-keep",
+    "storage_bucket": "kotlins-keep.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655445317454:android:540efe5903ef62256cf01f",
+        "android_client_info": {
+          "package_name": "com.example.kotlinkeep"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCrkEd-IN-1BWsH2OCWvPQRy07HlesONto"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
