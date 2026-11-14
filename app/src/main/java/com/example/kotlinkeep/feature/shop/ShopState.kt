@@ -36,13 +36,13 @@ class ShopState(
     var gold by mutableStateOf(storage?.loadGold() ?: user.gold)
         private set
 
-    var ownedItemIds by mutableStateOf(storage?.loadOwnedItemIds() ?: user.ownedRelicIds)
+    var ownedItemIds by mutableStateOf(storage?.loadOwnedItemIds() ?: user.relics.toSet())
         private set
 
     init {
         // The dummy account mirrors whatever was saved on this device.
         user.gold = gold
-        user.ownedRelicIds = ownedItemIds
+        user.relics = ownedItemIds.toList()
     }
 
     /** Relics already bought, ready to be offered in the adventure relic selection. */
@@ -72,7 +72,7 @@ class ShopState(
 
         // Keep the dummy account and the device save in sync with the purchase.
         user.gold = gold
-        user.ownedRelicIds = ownedItemIds
+        user.relics = ownedItemIds.toList()
         storage?.saveGold(gold)
         storage?.saveOwnedItemIds(ownedItemIds)
 

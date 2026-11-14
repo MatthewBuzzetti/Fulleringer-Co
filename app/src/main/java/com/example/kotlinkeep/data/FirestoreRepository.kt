@@ -55,12 +55,12 @@ class FirestoreRepository(
         val itemName = getString("name") ?: ""
         val imageUrlVal = getString("imageUrl") ?: ""
 
-        // Price can be stored as Integer, Long, or String in Firestore
+        // Price can be stored as Integer, Long, or a String like "150 Gold" in Firestore
         val rawPrice = get("price")
         val priceVal = when (rawPrice) {
-            is Number -> "${rawPrice.toInt()} Gold"
-            is String -> rawPrice
-            else -> "0 Gold"
+            is Number -> rawPrice.toInt()
+            is String -> rawPrice.filter(Char::isDigit).toIntOrNull() ?: 0
+            else -> 0
         }
 
         return ShopItem(

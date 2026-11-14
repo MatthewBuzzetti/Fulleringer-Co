@@ -5,7 +5,9 @@ plugins {
     id("org.jlleitschuh.gradle.ktlint")
 }
 
-if (providers.gradleProperty("skipGoogleServices").orNull != "true") {
+// google-services.json is per-developer Firebase config and is not committed, so the plugin
+// only runs when the file is present. CI passes -PskipGoogleServices=true to opt out explicitly.
+if (file("google-services.json").exists() && providers.gradleProperty("skipGoogleServices").orNull != "true") {
     apply(plugin = "com.google.gms.google-services")
 }
 

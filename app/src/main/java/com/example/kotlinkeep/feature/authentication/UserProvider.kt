@@ -8,9 +8,15 @@ import com.example.kotlinkeep.data.User
 /**
  * Provides the shared list of users and Firestore access through [LocalUserProvider].
  */
-class UserProvider(
-    val firestoreRepository: FirestoreRepository = FirestoreRepository()
-) {
+class UserProvider {
+    /**
+     * Firestore access for the shared database.
+     *
+     * It is created lazily so the app can start without `google-services.json`: Firebase is only
+     * initialised once something actually talks to the cloud database.
+     */
+    val firestoreRepository: FirestoreRepository by lazy { FirestoreRepository() }
+
     val users: List<User> get() = FakeUserDatabase.getAllUsers()
 
     fun authenticate(username: String, password: String): User? =
@@ -22,9 +28,8 @@ class UserProvider(
         username: String,
         password: String,
         displayName: String,
-        imageUrl: String = "",
-        ownedRelicIds: Set<String> = emptySet()
-    ): Boolean = FakeUserDatabase.addUser(username, password, displayName, imageUrl, ownedRelicIds)
+        imageUrl: String = ""
+    ): Boolean = FakeUserDatabase.addUser(username, password, displayName, imageUrl)
 
     fun removeUser(username: String) = FakeUserDatabase.removeUser(username)
 }

@@ -27,14 +27,14 @@ fun AppRoot() {
     CompositionLocalProvider(LocalUserProvider provides userProvider) {
         when (stage) {
             AuthStage.LOGIN -> LoginScreen(
-                onLoginSuccess = { username, _, _ ->
+                onLoginSuccess = { username, _ ->
                     currentUsername = username.trim()
                     stage = AuthStage.LOGGED_IN
                 },
                 onCreateAccount = { stage = AuthStage.SIGN_UP }
             )
             AuthStage.SIGN_UP -> SignUpScreen(
-                onSignUpSuccess = { username, _, _ ->
+                onSignUpSuccess = { username, _ ->
                     currentUsername = username.trim()
                     stage = AuthStage.LOGGED_IN
                 },
