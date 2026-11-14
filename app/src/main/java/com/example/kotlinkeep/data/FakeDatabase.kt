@@ -36,7 +36,7 @@ data class User(
  */
 object FakeUserDatabase {
     private val users = mutableStateListOf(
-        User("alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", gold = 100, relicOwnership = listOf(false)),
+        User("Alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", gold = 100, relicOwnership = listOf(false)),
         User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob", gold = 50, relicOwnership = listOf(false)),
         User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", gold = 500, relicOwnership = listOf(false))
     )
