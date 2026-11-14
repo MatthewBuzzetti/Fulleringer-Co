@@ -1,6 +1,7 @@
 package com.example.emptyactivity.feature.gameplay.models
 
 import com.example.emptyactivity.feature.gameplay.models.cards.Monster
+import com.example.emptyactivity.feature.gameplay.models.cards.Potion
 import com.example.emptyactivity.feature.gameplay.models.cards.Shield
 import com.example.emptyactivity.feature.gameplay.models.cards.Weapon
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicManager
@@ -26,9 +27,10 @@ class GameManager(
         relicManager.trigger(RelicTrigger.ON_GAME_START, context)
     }
 
-    // Ends the game.
-    fun endGame() {
+    // Ends the game. victory is true when the player got through the whole deck.
+    fun endGame(victory: Boolean = false) {
         context.gameState.isGameOver = true
+        context.gameState.isVictory = victory
         selectedCardIndex = null
     }
 
@@ -43,13 +45,17 @@ class GameManager(
     // ROOM MANAGEMENT
     // -------------------------
 
-    // Fills the room with cards until it's full.
+    // Fills the room with cards until it's full (or the deck runs out).
     fun drawRoomCards() {
+        var drewCard = false
         while (!context.room.isFull()) {
             val card = context.deck.drawCard() ?: break
             context.room.addCard(card)
+            drewCard = true
         }
-        relicManager.trigger(RelicTrigger.ON_ROOM_FILLED, context)
+        if (drewCard) {
+            relicManager.trigger(RelicTrigger.ON_ROOM_FILLED, context)
+        }
     }
 
     // Removes all remaining cards from the room.
@@ -62,10 +68,117 @@ class GameManager(
     }
 
     // -------------------------
-    // CARD SELECTION
+    // PLAYING CARDS (used by the drag and drop UI)
     // -------------------------
 
-    // TODO MAKE THIS WORK WITH UI
+    // Checks whether the card at roomIndex may be played on target, without changing anything.
+    // Monsters and potions go on the hero; weapons and shields go into an empty hand slot.
+    // Anything except a monster can be stored in the backpack while it's empty.
+    fun canPlay(roomIndex: Int, target: PlayTarget): Boolean {
+        if (context.gameState.isGameOver) return false
+        val card = context.room.cards.getOrNull(roomIndex) ?: return false
+
+        if (target == PlayTarget.BACKPACK) {
+            return card !is Monster && context.player.backpack == null
+        }
+
+        return when (card) {
+            is Monster, is Potion -> target == PlayTarget.HERO
+            is Weapon, is Shield -> {
+                val handSlot = target.toHandSlot() ?: return false
+                context.player.cardIn(handSlot) == null
+            }
+        }
+    }
+
+    // Plays the card at roomIndex on target. Returns false (and changes nothing) if the move is not allowed.
+    fun playCard(roomIndex: Int, target: PlayTarget): Boolean {
+        if (!canPlay(roomIndex, target)) return false
+        val card = context.room.cards[roomIndex] ?: return false
+
+        // storing counts as moving a card out of the room, so it goes through here too
+        if (target == PlayTarget.BACKPACK) {
+            storeCard(roomIndex)
+        } else {
+            when (card) {
+                is Monster -> fightMonster(roomIndex, card)
+                is Potion -> drinkPotion(roomIndex, card)
+                is Weapon, is Shield -> equipCard(roomIndex, target.toHandSlot() ?: return false)
+            }
+        }
+
+        relicManager.trigger(RelicTrigger.ON_CARD_PLAYED, context)
+        advanceRoom()
+        return true
+    }
+
+    // A monster attacks the hero. The best weapon in hand lowers its damage, then the shields
+    // absorb what's left (losing durability), and anything remaining hits the hero.
+    private fun fightMonster(roomIndex: Int, monster: Monster) {
+        context.room.removeCard(roomIndex)
+        var damage = monster.value
+
+        val weapon = listOfNotNull(context.player.leftHand, context.player.rightHand)
+            .filterIsInstance<Weapon>()
+            .maxByOrNull { it.value }
+        if (weapon != null) {
+            val weaponHit = minOf(weapon.value, damage)
+            damage -= weaponHit
+            context.gameState.damageDone += weaponHit
+        }
+
+        damage = absorbWithShield(HandSlot.LEFT, damage)
+        damage = absorbWithShield(HandSlot.RIGHT, damage)
+
+        takeDamage(damage)
+
+        if (!context.gameState.isGameOver) {
+            context.gameState.enemiesKilled++
+            relicManager.trigger(RelicTrigger.ON_ENEMY_DEFEATED, context)
+        }
+    }
+
+    // If a shield is in handSlot it absorbs as much damage as it can and loses that much durability
+    // (it breaks at 0). Returns the damage that got through.
+    private fun absorbWithShield(handSlot: HandSlot, damage: Int): Int {
+        if (damage <= 0) return 0
+        val shield = context.player.cardIn(handSlot) as? Shield ?: return damage
+
+        val absorbed = minOf(shield.value, damage)
+        context.player.setCardIn(handSlot, shield.weakenedBy(absorbed))
+        return damage - absorbed
+    }
+
+    // Potions are used right away to heal the hero.
+    private fun drinkPotion(roomIndex: Int, potion: Potion) {
+        context.room.removeCard(roomIndex)
+        context.gameState.potionsUsed++
+        heal(potion.value)
+    }
+
+    // After a card is played: refill the room once enough cards were played, or win when
+    // the deck and the room are both empty.
+    private fun advanceRoom() {
+        if (context.gameState.isGameOver) return
+
+        val room = context.room
+        val deckEmpty = context.deck.isEmpty()
+        // when the deck is empty there's nothing to refill with, so the last room must be played out
+        val roomDone = room.isEmpty() || (room.isCleared() && !deckEmpty)
+        if (!roomDone) return
+
+        relicManager.trigger(RelicTrigger.ON_ROOM_CLEARED, context)
+
+        if (deckEmpty && room.isEmpty()) {
+            endGame(victory = true)
+        } else {
+            drawRoomCards()
+        }
+    }
+
+    // -------------------------
+    // CARD SELECTION
+    // -------------------------
 
     // Selects a card in the room.
     fun selectCard(index: Int) {
@@ -85,38 +198,21 @@ class GameManager(
     // -------------------------
 
     fun takeDamageFromEnemy(amount: Int) {
-        if (amount <= 0 || context.gameState.isGameOver) return
-        context.player.takeDamage(amount)
-        // TODO: SHOULD WE HAVE THIS BEFORE OR AFTER? IDFK
-        relicManager.trigger(RelicTrigger.ON_DAMAGE_TAKEN, context)
-        checkGameOver()
+        takeDamage(amount)
     }
-
-    // TODO DEAL DAMAGE TO ENEMY, TRIGGER , IF KILLS ENEMY, TRIGGER RELIC
 
     // removes a card from the room and equips it in the player's hand.
     fun equipCard(roomIndex: Int, handSlot: HandSlot) {
-        val card = context.room.cards[roomIndex] ?: return
+        val card = context.room.cards.getOrNull(roomIndex) ?: return
 
-        // we don't let monsters into the hand
-        if (card is Monster) return
+        // only weapons and shields can be held
+        if (card !is Weapon && card !is Shield) return
 
-        // kotlin switch statement
-        when (handSlot) {
-            HandSlot.LEFT -> {
-                // if hand is not empty, return
-                if (context.player.leftHand != null) return
-                // equip card
-                context.player.leftHand = card
-            }
+        // if hand is not empty, return
+        if (context.player.cardIn(handSlot) != null) return
 
-            HandSlot.RIGHT -> {
-                // if hand is not empty, return
-                if (context.player.rightHand != null) return
-                // equip card
-                context.player.rightHand = card
-            }
-        }
+        // equip card
+        context.player.setCardIn(handSlot, card)
 
         context.room.removeCard(roomIndex)
         relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
@@ -124,7 +220,7 @@ class GameManager(
 
     // Stores a card in the player's backpack.
     fun storeCard(roomIndex: Int) {
-        val card = context.room.cards[roomIndex] ?: return
+        val card = context.room.cards.getOrNull(roomIndex) ?: return
 
         if (card is Monster) return
         if (context.player.backpack != null) return
@@ -138,39 +234,55 @@ class GameManager(
     fun takeDamage(amount: Int) {
         if (amount <= 0 || context.gameState.isGameOver) return
 
+        val healthBefore = context.player.health
         context.player.takeDamage(amount)
+        context.gameState.damageTaken += healthBefore - context.player.health
 
         relicManager.trigger(RelicTrigger.ON_DAMAGE_TAKEN, context)
 
         checkGameOver()
     }
 
-    fun moveBackpackToHand(handSlot: HandSlot) {
-        val card = context.player.backpack ?: return
+    // Checks whether the backpack card can be moved into handSlot (the hand must be empty).
+    fun canMoveBackpackToHand(handSlot: HandSlot): Boolean {
+        if (context.gameState.isGameOver) return false
+        val card = context.player.backpack ?: return false
 
-        if (card !is Weapon && card !is Shield) return
+        return card !is Monster && context.player.cardIn(handSlot) == null
+    }
 
-        when (handSlot) {
-            HandSlot.LEFT -> {
-                if (context.player.leftHand != null) return
-                context.player.leftHand = card
-            }
-
-            HandSlot.RIGHT -> {
-                if (context.player.rightHand != null) return
-                context.player.rightHand = card
-            }
-        }
+    // Takes the backpack card out into an empty hand. Weapons and shields get equipped; a potion
+    // is drunk right away (it only heals now, not when it was stored).
+    // This doesn't count toward clearing the room since the card isn't coming from the room.
+    // Returns false (and changes nothing) if the move is not allowed.
+    fun moveBackpackToHand(handSlot: HandSlot): Boolean {
+        if (!canMoveBackpackToHand(handSlot)) return false
+        val card = context.player.backpack ?: return false
 
         context.player.backpack = null
-        relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
+
+        when (card) {
+            // TODO: once rounds exist, the used potion should stay in this hand until the round ends
+            is Potion -> {
+                context.gameState.potionsUsed++
+                heal(card.value)
+            }
+            is Weapon, is Shield -> {
+                context.player.setCardIn(handSlot, card)
+                relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
+            }
+            is Monster -> return false // never stored, canMoveBackpackToHand refuses it
+        }
+        return true
     }
 
     // Heals the player.
     fun heal(amount: Int) {
         if (amount <= 0 || context.gameState.isGameOver) return
 
+        val healthBefore = context.player.health
         context.player.heal(amount)
+        context.gameState.healthHealed += context.player.health - healthBefore
 
         relicManager.trigger(RelicTrigger.ON_HEALING_GIVEN, context)
     }

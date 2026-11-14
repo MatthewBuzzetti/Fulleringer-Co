@@ -16,54 +16,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.kotlinkeep.core.model.CardKind
-import com.example.kotlinkeep.core.model.DungeonCardUi
-import com.example.kotlinkeep.core.ui.Gold
+import com.example.emptyactivity.feature.gameplay.models.cards.Card
 import com.example.kotlinkeep.core.ui.NameplateDark
-import com.example.kotlinkeep.core.ui.TealFrame
 
 /**
- * Draws one card: its frame colour and gradient depend on DungeonCardUi.kind, with the artwork
- * (image or emoji) in the middle, a value top-right and a name along the bottom.
- * Used for board cards, cards sitting in slots, and the floating drag copy
+ * Draws one card: its frame colour, gradient and artwork come from the card's class (see
+ * [style]), with the value top-right and the name along the bottom.
+ * Used for room cards, cards sitting in slots, and the floating drag copy
  */
 @Composable
-internal fun DungeonCard(card: DungeonCardUi, modifier: Modifier = Modifier) {
-    val frameColor = when (card.kind) {
-        CardKind.MONSTER -> Color(0xFF4A5566)
-        CardKind.SHIELD -> TealFrame
-        CardKind.POTION -> Color(0xFF66D96B)
-        CardKind.GOLD -> Gold
-    }
-
-    // AI was used in determining color
-    val bg = when (card.kind) {
-        CardKind.MONSTER -> Brush.verticalGradient(
-            listOf(Color(0xFFFF9A5A), Color(0xFFD64F86), Color(0xFF6A2F86))
-        )
-        CardKind.SHIELD -> Brush.verticalGradient(
-            listOf(Color(0xFF35B7DA), Color(0xFF1B7FA0))
-        )
-        CardKind.POTION -> Brush.verticalGradient(
-            listOf(Color(0xFFB07CFF), Color(0xFF7B3FD1), Color(0xFF3E1F7A))
-        )
-        CardKind.GOLD -> Brush.verticalGradient(
-            listOf(Color(0xFFFFE27A), Color(0xFFE0A62B), Color(0xFF8A5A12))
-        )
-    }
+internal fun DungeonCard(card: Card, modifier: Modifier = Modifier) {
+    val style = card.style()
 
     Box(
         modifier = modifier
             .aspectRatio(0.72f)
-            .background(bg, RoundedCornerShape(10.dp))
-            .border(BorderStroke(3.dp, frameColor), RoundedCornerShape(10.dp))
+            .background(style.background, RoundedCornerShape(10.dp))
+            .border(BorderStroke(3.dp, style.frame), RoundedCornerShape(10.dp))
     ) {
         // Art
         Box(
@@ -72,10 +48,10 @@ internal fun DungeonCard(card: DungeonCardUi, modifier: Modifier = Modifier) {
                 .padding(bottom = 26.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (card.imageRes != null) {
-                Image(painterResource(card.imageRes), card.name, contentScale = ContentScale.Fit)
+            if (style.imageRes != null) {
+                Image(painterResource(style.imageRes), card.name, contentScale = ContentScale.Fit)
             } else {
-                Text(card.emoji, fontSize = 40.sp)
+                Text(style.emoji, fontSize = 40.sp)
             }
         }
 
@@ -116,7 +92,8 @@ internal fun DungeonCard(card: DungeonCardUi, modifier: Modifier = Modifier) {
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

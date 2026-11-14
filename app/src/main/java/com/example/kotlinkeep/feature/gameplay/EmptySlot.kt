@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.kotlinkeep.core.model.DungeonCardUi
+import com.example.emptyactivity.feature.gameplay.models.cards.Card
 
 /**
  * function that represnts a side slot for our main hero. shows a faded placeholder emoji when empty and the placed card when occupied.
@@ -31,7 +31,7 @@ import com.example.kotlinkeep.core.model.DungeonCardUi
 internal fun EmptySlot(
     emoji: String,
     modifier: Modifier = Modifier,
-    content: DungeonCardUi? = null, // AI: card currently sitting in this slot, if any
+    content: Card? = null, // AI: card currently sitting in this slot, if any
     highlight: Color? = null, // AI: outline colour while a card hovers over the slot
     @DrawableRes imageRes: Int? = null
 ) {
