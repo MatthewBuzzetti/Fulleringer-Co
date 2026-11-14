@@ -10,7 +10,7 @@ import java.util.UUID
  */
 data class ShopItem(
     val id: String = UUID.randomUUID().toString(),
-    val name: String,
-    val price: String,
-    val imageUrl: String
+    val name: String = "",
+    val price: String = "",
+    val imageUrl: String = ""
 )

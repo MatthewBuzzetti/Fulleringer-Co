@@ -14,11 +14,13 @@ import androidx.compose.runtime.mutableStateListOf
  * @property relicOwnership whether the user owns each relic, in the same order as the relic list.
  */
 data class User(
-    val username: String,
-    val password: String,
-    val displayName: String,
+    val username: String = "",
+    val password: String = "",
+    val displayName: String = "",
     val imageUrl: String = "",
-    val relicOwnership: List<Boolean> = listOf(false)
+    val gold: Int = 0,
+    val relicOwnership: List<Boolean> = listOf(false),
+    val relics: List<String> = emptyList()
 )
 
 /**
@@ -27,9 +29,9 @@ data class User(
  */
 object FakeUserDatabase {
     private val users = mutableStateListOf(
-        User("alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", listOf(false)),
-        User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob", listOf(false)),
-        User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", listOf(false))
+        User("alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", gold = 100, relicOwnership = listOf(false)),
+        User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob", gold = 50, relicOwnership = listOf(false)),
+        User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", gold = 500, relicOwnership = listOf(false))
     )
 
     fun getAllUsers(): List<User> = users.toList()
@@ -57,7 +59,7 @@ object FakeUserDatabase {
     ): Boolean {
         val cleanUsername = username.trim()
         if (users.any { it.username.equals(cleanUsername, ignoreCase = true) }) return false
-        users.add(User(cleanUsername, password, displayName.trim(), imageUrl.trim(), relicOwnership.toList()))
+        users.add(User(cleanUsername, password, displayName.trim(), imageUrl.trim(), relicOwnership = relicOwnership.toList()))
         return true
     }
 
