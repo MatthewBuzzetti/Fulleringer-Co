@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.feature.shop
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +21,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.kotlinkeep.core.model.ShopItem
 import com.example.kotlinkeep.core.ui.EnchantedGold
 import com.example.kotlinkeep.core.ui.HeartRed
@@ -87,8 +88,8 @@ fun ShopCard(
                     .background(Color(0xFFF4F4F4)),
                 contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = item.imageUrl,
+                Image(
+                    painter = painterResource(item.imageRes),
                     contentDescription = item.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

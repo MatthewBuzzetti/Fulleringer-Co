@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.core.model
 
+import androidx.annotation.DrawableRes
 import java.util.UUID
 
 /**
@@ -9,11 +10,12 @@ import java.util.UUID
  * Saved shop relics use stable ids instead, because relic ownership is stored under them.
  * @property name The display title/name of the item.
  * @property price The cost of the item in gold.
- * @property imageUrl The web URL or resource string pointing to the item's image.
+ * @property imageRes Drawable resource with the item's artwork, bundled in the app so the
+ * shop works without a network connection.
  */
 data class ShopItem(
     val id: String = UUID.randomUUID().toString(),
     val name: String = "",
     val price: Int = 0,
-    val imageUrl: String = ""
+    @DrawableRes val imageRes: Int = 0
 )

@@ -1,5 +1,7 @@
 package com.example.kotlinkeep.feature.itemdetail
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -20,11 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.kotlinkeep.core.ui.DarkBackground
 import com.example.kotlinkeep.core.ui.DarkSurface
 import com.example.kotlinkeep.core.ui.EnchantedGold
@@ -40,7 +42,7 @@ import com.example.kotlinkeep.feature.shop.PurchaseResult
  *
  * @param name Display title of the item.
  * @param price Gold cost of the item.
- * @param imageUrl Web URL pointing to the item's image.
+ * @param imageRes Drawable resource with the item's artwork.
  * @param gold Gold the player currently owns.
  * @param owned True when the player already bought this relic.
  * @param feedback Result of the latest purchase attempt, or null before any attempt.
@@ -50,7 +52,7 @@ import com.example.kotlinkeep.feature.shop.PurchaseResult
 fun ItemDetailCard(
     name: String,
     price: Int,
-    imageUrl: String,
+    @DrawableRes imageRes: Int,
     gold: Int,
     owned: Boolean,
     feedback: PurchaseResult?,
@@ -73,8 +75,8 @@ fun ItemDetailCard(
                     .background(DarkBackground),
                 contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = imageUrl,
+                Image(
+                    painter = painterResource(imageRes),
                     contentDescription = name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

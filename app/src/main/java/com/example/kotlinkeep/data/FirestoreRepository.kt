@@ -53,7 +53,6 @@ class FirestoreRepository(
     private fun DocumentSnapshot.toShopItemSafe(): ShopItem {
         val itemId = getString("id") ?: id
         val itemName = getString("name") ?: ""
-        val imageUrlVal = getString("imageUrl") ?: ""
 
         // Price can be stored as Integer, Long, or a String like "150 Gold" in Firestore
         val rawPrice = get("price")
@@ -63,11 +62,12 @@ class FirestoreRepository(
             else -> 0
         }
 
+        // Artwork is bundled with the app, so it is resolved from the relic id.
         return ShopItem(
             id = itemId,
             name = itemName,
             price = priceVal,
-            imageUrl = imageUrlVal
+            imageRes = FakeShopRelics.artForId(itemId)
         )
     }
 

@@ -51,7 +51,7 @@ fun ItemDetailScreen(
             ItemDetailCard(
                 name = item.name,
                 price = item.price,
-                imageUrl = item.imageUrl,
+                imageRes = item.imageRes,
                 gold = gold,
                 owned = owned,
                 feedback = feedback,
