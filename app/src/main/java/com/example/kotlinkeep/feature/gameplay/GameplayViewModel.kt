@@ -81,17 +81,29 @@ class GameplayViewModel(
     var uiState by mutableStateOf(game.toUiState())
         private set
 
-    /** True if the card picked up from [source] may be dropped on [slot]. */
-    fun canDrop(source: DragSource, slot: SlotId): Boolean = when (source) {
-        is DragSource.Room -> game.canPlay(source.index, slot.toPlayTarget())
-        DragSource.Backpack -> slot.toHandSlot()?.let { game.canMoveBackpackToHand(it) } ?: false
+    /** True if the card picked up from [source] may be dropped on [target]. */
+    fun canDrop(source: DragSource, target: DropTarget): Boolean = when (source) {
+        is DragSource.Room ->
+            target is DropTarget.Slot &&
+                game.canPlay(source.index, target.id.toPlayTarget())
+        DragSource.Backpack -> (target as? DropTarget.Slot)?.id?.toHandSlot()
+            ?.let { game.canMoveBackpackToHand(it) } ?: false
+        is DragSource.Hand ->
+            target is DropTarget.RoomCell &&
+                game.canAttack(source.slot, target.index)
     }
 
-    /** Drops the card picked up from [source] on [slot]. Returns false if the drop was refused. */
-    fun drop(source: DragSource, slot: SlotId): Boolean {
+    /** Drops the card picked up from [source] on [target]. Returns false if the drop was refused. */
+    fun drop(source: DragSource, target: DropTarget): Boolean {
         val done = when (source) {
-            is DragSource.Room -> game.playCard(source.index, slot.toPlayTarget())
-            DragSource.Backpack -> slot.toHandSlot()?.let { game.moveBackpackToHand(it) } ?: false
+            is DragSource.Room ->
+                target is DropTarget.Slot &&
+                    game.playCard(source.index, target.id.toPlayTarget())
+            DragSource.Backpack -> (target as? DropTarget.Slot)?.id?.toHandSlot()
+                ?.let { game.moveBackpackToHand(it) } ?: false
+            is DragSource.Hand ->
+                target is DropTarget.RoomCell &&
+                    game.attack(source.slot, target.index)
         }
         if (done) uiState = game.toUiState()
         return done

@@ -126,22 +126,12 @@ class GameManager(
         return true
     }
 
-    // A monster attacks the hero. Shields don't block here (drop the monster on a shield for that).
-    // TODO (#45): the best weapon still lowers the damage until weapons can attack row monsters.
+    // A monster dropped on the hero hits for its full value. To lower that, attack it with a
+    // weapon first or drop it on a shield instead.
     private fun fightMonster(roomIndex: Int, monster: Monster) {
         context.room.removeCard(roomIndex)
-        var damage = monster.value
 
-        val weapon = listOfNotNull(context.player.leftHand, context.player.rightHand)
-            .filterIsInstance<Weapon>()
-            .maxByOrNull { it.value }
-        if (weapon != null) {
-            val weaponHit = minOf(weapon.value, damage)
-            damage -= weaponHit
-            context.gameState.damageDone += weaponHit
-        }
-
-        takeDamage(damage)
+        takeDamage(monster.value)
         defeatMonster()
     }
 
@@ -160,6 +150,43 @@ class GameManager(
 
         context.gameState.enemiesKilled++
         relicManager.trigger(RelicTrigger.ON_ENEMY_DEFEATED, context)
+    }
+
+    // -------------------------
+    // ATTACKING WITH A WEAPON (dragging a held weapon onto a monster in the room)
+    // -------------------------
+
+    // Checks whether the weapon in handSlot may attack the monster at roomIndex.
+    fun canAttack(handSlot: HandSlot, roomIndex: Int): Boolean {
+        if (context.gameState.isGameOver) return false
+
+        return context.player.cardIn(handSlot) is Weapon &&
+            context.room.cards.getOrNull(roomIndex) is Monster
+    }
+
+    // The weapon in handSlot hits the monster at roomIndex. Both lose the other's value:
+    // - weapon stronger: the monster is defeated and the weapon loses the monster's value
+    // - monster stronger: the weapon is used up and the monster stays in the room, weakened
+    // - equal: both are gone
+    // Anything that reaches 0 disappears. A defeated monster counts toward clearing the room.
+    // Returns false (and changes nothing) if the attack is not allowed.
+    fun attack(handSlot: HandSlot, roomIndex: Int): Boolean {
+        if (!canAttack(handSlot, roomIndex)) return false
+        val weapon = context.player.cardIn(handSlot) as? Weapon ?: return false
+        val monster = context.room.cards[roomIndex] as? Monster ?: return false
+
+        context.player.setCardIn(handSlot, weapon.weakenedBy(monster.value))
+        context.gameState.damageDone += minOf(weapon.value, monster.value)
+
+        val survivor = monster.weakenedBy(weapon.value)
+        if (survivor != null) {
+            context.room.replaceCard(roomIndex, survivor)
+        } else {
+            context.room.removeCard(roomIndex)
+            defeatMonster()
+            advanceRoom()
+        }
+        return true
     }
 
     // If a shield is in handSlot it absorbs as much damage as it can and loses that much durability

@@ -18,7 +18,9 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.example.emptyactivity.feature.gameplay.models.HandSlot
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
+import com.example.emptyactivity.feature.gameplay.models.cards.Weapon
 import com.example.kotlinkeep.core.model.SlotId
 
 /**
@@ -33,8 +35,10 @@ import com.example.kotlinkeep.core.model.SlotId
  * @param backpack card stored in the backpack, or null; it can be dragged out into a hand
  * @param isBackpackDragged true while the backpack card's floating copy is being dragged
  * @param onBackpackDragStart called with the backpack card, its top-left corner and size in pixels
- * @param onDrag called with the finger movement while the backpack card is dragged
- * @param onDragEnd called when the backpack card is released
+ * @param draggedHand the hand whose weapon's floating copy is being dragged, or null
+ * @param onHandDragStart called with the hand, its weapon, its top-left corner and size in pixels
+ * @param onDrag called with the finger movement while the backpack card or a weapon is dragged
+ * @param onDragEnd called when the backpack card or a weapon is released
  * @param highlights outline colour for each slot a dragged card is hovering over
  * @param onSlotBounds receives (slot, rectangle in screen pixels) whenever a slot is laid out
  */
@@ -50,6 +54,8 @@ internal fun HeroSection(
     backpack: Card?,
     isBackpackDragged: Boolean,
     onBackpackDragStart: (Card, Offset, IntSize) -> Unit,
+    draggedHand: HandSlot?,
+    onHandDragStart: (HandSlot, Card, Offset, IntSize) -> Unit,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
     highlights: Map<SlotId, Color>,
@@ -66,14 +72,16 @@ internal fun HeroSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // AI: onGloballyPositioned comes BEFORE rotate so we record the unrotated rectangle
-            EmptySlot(
-                emoji = "🧤",
-                content = leftHand,
+            HandSlotView(
+                card = leftHand,
+                isDragged = draggedHand == HandSlot.LEFT,
+                onDragStart = { card, topLeft, size -> onHandDragStart(HandSlot.LEFT, card, topLeft, size) },
+                onDrag = onDrag,
+                onDragEnd = onDragEnd,
                 highlight = highlights[SlotId.LEFT],
                 modifier = Modifier
                     .weight(1f)
                     .onGloballyPositioned { onSlotBounds(SlotId.LEFT, it.boundsInRoot()) } // Ai
-
             )
             HeroCard(
                 hp = hp,
@@ -85,14 +93,16 @@ internal fun HeroSection(
                     .weight(1.1f)
                     .onGloballyPositioned { onSlotBounds(SlotId.HERO, it.boundsInRoot()) } // ai
             )
-            EmptySlot(
-                emoji = "🧤",
-                content = rightHand,
+            HandSlotView(
+                card = rightHand,
+                isDragged = draggedHand == HandSlot.RIGHT,
+                onDragStart = { card, topLeft, size -> onHandDragStart(HandSlot.RIGHT, card, topLeft, size) },
+                onDrag = onDrag,
+                onDragEnd = onDragEnd,
                 highlight = highlights[SlotId.RIGHT],
                 modifier = Modifier
                     .weight(1f)
                     .onGloballyPositioned { onSlotBounds(SlotId.RIGHT, it.boundsInRoot()) } // ai
-
             )
         }
 
@@ -123,5 +133,41 @@ internal fun HeroSection(
                 )
             }
         }
+    }
+}
+
+/**
+ * One hand slot. A held weapon can be picked up and dragged onto a monster in the room to attack
+ * it; anything else in the hand (a shield, an empty potion bottle) just sits there.
+ *
+ * @param card the card held in this hand, or null if it's empty
+ * @param isDragged true while this hand's weapon is being dragged (the original is hidden)
+ * @param onDragStart called with the weapon, its top-left corner and size in pixels
+ * @param highlight outline colour while a card hovers over this slot, or null
+ */
+@Composable
+private fun HandSlotView(
+    card: Card?,
+    isDragged: Boolean,
+    onDragStart: (Card, Offset, IntSize) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDragEnd: () -> Unit,
+    highlight: Color?,
+    modifier: Modifier = Modifier
+) {
+    if (card !is Weapon) {
+        EmptySlot(emoji = "🧤", content = card, highlight = highlight, modifier = modifier)
+        return
+    }
+
+    Box(modifier = modifier.aspectRatio(0.72f)) {
+        EmptySlot(emoji = "🧤", highlight = highlight, modifier = Modifier.fillMaxSize())
+        DraggableCard(
+            card = card,
+            isDragged = isDragged,
+            onDragStart = { topLeft, size -> onDragStart(card, topLeft, size) },
+            onDrag = onDrag,
+            onDragEnd = onDragEnd
+        )
     }
 }

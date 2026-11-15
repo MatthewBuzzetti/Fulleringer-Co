@@ -66,31 +66,37 @@ fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
  * floating drag overlay drawn on top of it.
  *
  * @param state the current run to draw
- * @param canDrop whether the card picked up from a source may be dropped on a slot (used for highlights)
- * @param onDrop called when a card is dropped on a slot; the game decides if it is allowed
+ * @param canDrop whether the card picked up from a source may be dropped on a target (used for highlights)
+ * @param onDrop called when a card is dropped on a target; the game decides if it is allowed
  * @param onRestart called by the "Play again" button once the run is over
  */
 @Composable
 internal fun MainGameplayContent(
     state: GameUiState,
-    canDrop: (DragSource, SlotId) -> Boolean,
-    onDrop: (DragSource, SlotId) -> Unit,
+    canDrop: (DragSource, DropTarget) -> Boolean,
+    onDrop: (DragSource, DropTarget) -> Unit,
     onRestart: () -> Unit
 ) {
     var drag by remember { mutableStateOf<DragState?>(null) } // card currently being dragged
-    var hoverSlot by remember { mutableStateOf<SlotId?>(null) } // slot the card is hovering over
+    var hoverTarget by remember { mutableStateOf<DropTarget?>(null) } // where the card is hovering
     var rootOrigin by remember { mutableStateOf(Offset.Zero) } // where this screen starts on the display
-    val slotBounds = remember { mutableMapOf<SlotId, Rect>() } //
+    val slotBounds = remember { mutableMapOf<SlotId, Rect>() } // hero area slots
+    val cellBounds = remember { mutableMapOf<Int, Rect>() } // dungeon row cells
     var heroName by rememberSaveable { mutableStateOf("") }
 
     /**
-     * Returns the slot whose rectangle contains the centre of the dragged card, or null if the
-     * card is not over any slot. The center (not the corner) is used so the drop target matches
-     * what the player sees visually.
+     * Returns the target whose rectangle contains the centre of the dragged card, or null if the
+     * card is not over any. The center (not the corner) is used so the drop target matches
+     * what the player sees visually. A weapon from a hand can only be dropped on the dungeon row;
+     * every other card can only be dropped on the hero area slots.
      */
-    fun slotAt(d: DragState): SlotId? {
+    fun targetAt(d: DragState): DropTarget? {
         val center = d.topLeft + Offset(d.size.width / 2f, d.size.height / 2f)
-        return slotBounds.entries.firstOrNull { it.value.contains(center) }?.key
+        return if (d.source is DragSource.Hand) {
+            cellBounds.entries.firstOrNull { it.value.contains(center) }?.key?.let { DropTarget.RoomCell(it) }
+        } else {
+            slotBounds.entries.firstOrNull { it.value.contains(center) }?.key?.let { DropTarget.Slot(it) }
+        }
     }
 
     /**
@@ -102,7 +108,7 @@ internal fun MainGameplayContent(
         val d = drag
 
         if (d != null) {
-            val target = slotAt(d)
+            val target = targetAt(d)
 
             if (target != null) {
                 onDrop(d.source, target)
@@ -110,24 +116,30 @@ internal fun MainGameplayContent(
         }
 
         drag = null
-        hoverSlot = null
+        hoverTarget = null
     }
 
-    /** Moves the floating copy by the finger's movement, then updates the hover slot. */
+    /** Moves the floating copy by the finger's movement, then updates the hover target. */
     fun moveDrag(amount: Offset) {
         drag = drag?.let { it.copy(topLeft = it.topLeft + amount) }
-        hoverSlot = drag?.let { slotAt(it) }
+        hoverTarget = drag?.let { targetAt(it) }
     }
 
-    // green outline if the hovered slot accepts the dragged card, red if it doesn't
-    val highlights = buildMap {
-        val d = drag
-        val slot = hoverSlot
-        // no outline when the backpack card is still over its own slot
-        val overOwnSlot = d?.source == DragSource.Backpack && slot == SlotId.BACKPACK
-        if (d != null && slot != null && !overOwnSlot) {
-            put(slot, if (canDrop(d.source, slot)) ValidDropColor else InvalidDropColor)
-        }
+    // green outline if the hovered target accepts the dragged card, red if it doesn't
+    val d = drag
+    val target = hoverTarget
+    // no outline when the backpack card is still over its own slot
+    val overOwnSlot = d?.source == DragSource.Backpack && target == DropTarget.Slot(SlotId.BACKPACK)
+    val hoverColor = if (d != null && target != null && !overOwnSlot) {
+        if (canDrop(d.source, target)) ValidDropColor else InvalidDropColor
+    } else {
+        null
+    }
+    val slotHighlights = buildMap {
+        if (hoverColor != null && target is DropTarget.Slot) put(target.id, hoverColor)
+    }
+    val cellHighlights = buildMap {
+        if (hoverColor != null && target is DropTarget.RoomCell) put(target.index, hoverColor)
     }
 
     Box(
@@ -155,7 +167,9 @@ internal fun MainGameplayContent(
                     }
                 },
                 onDrag = ::moveDrag,
-                onDragEnd = { endDrag() }
+                onDragEnd = { endDrag() },
+                highlights = cellHighlights,
+                onCellBounds = { index, rect -> cellBounds[index] = rect }
             )
             Spacer(Modifier.height(20.dp)) // researched to use "Spacers" since I did not know
             HeroSection(
@@ -172,9 +186,15 @@ internal fun MainGameplayContent(
                         drag = DragState(card, DragSource.Backpack, topLeft, size)
                     }
                 },
+                draggedHand = (drag?.source as? DragSource.Hand)?.slot,
+                onHandDragStart = { hand, card, topLeft, size ->
+                    if (!state.isGameOver) {
+                        drag = DragState(card, DragSource.Hand(hand), topLeft, size)
+                    }
+                },
                 onDrag = ::moveDrag,
                 onDragEnd = { endDrag() },
-                highlights = highlights,
+                highlights = slotHighlights,
                 onSlotBounds = { id, rect -> slotBounds[id] = rect },
                 modifier = Modifier.weight(1f)
             )
@@ -197,7 +217,9 @@ internal fun MainGameplayContent(
                         with(density) { d.size.width.toDp() },
                         with(density) { d.size.height.toDp() }
                     )
-                    .scale(1.08f)
+                    // a weapon from a hand is bigger than a room card, so shrink its copy to keep the
+                    // target card's outline visible around it (scale doesn't move its centre)
+                    .scale(if (d.source is DragSource.Hand) 0.7f else 1.08f)
             ) {
                 DungeonCard(d.card, Modifier.fillMaxSize())
             }
