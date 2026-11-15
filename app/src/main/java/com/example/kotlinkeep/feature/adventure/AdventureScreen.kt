@@ -1,6 +1,5 @@
 package com.example.kotlinkeep.feature.adventure
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,17 +13,42 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.kotlinkeep.core.ui.TextMuted
+import com.example.kotlinkeep.core.ui.TextWhite
+import com.example.kotlinkeep.feature.shop.LocalShopState
 
+/**
+ * Adventure landing screen.
+ *
+ * The three slots hold the relics taken into a run: tapping a slot opens a picker, or tapping a
+ * relic in the owned strip below equips it straight into the slot currently being filled.
+ *
+ * The player's relics come from [LocalShopState], so this screen is not handed any data
+ * through its arguments.
+ *
+ * @param navController Navigation controller used by the Start button.
+ */
 @Composable
 fun AdventureScreen(
     navController: NavController
 ) {
+    val ownedRelics = LocalShopState.current?.ownedRelics.orEmpty()
+    var selectedIds by remember { mutableStateOf(listOf<String?>(null, null, null)) }
+    var activeSlot by remember { mutableStateOf(0) }
+    var pickingSlot by remember { mutableStateOf<Int?>(null) }
+
+    val selectedRelics = selectedIds.map { id -> ownedRelics.firstOrNull { it.id == id } }
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -39,34 +63,43 @@ fun AdventureScreen(
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Three boxes side by side
+            Text(
+                text = "Take up to 3 relics into battle",
+                color = TextMuted,
+                fontSize = 12.sp
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 repeat(3) { index ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(100.dp)
-                            .background(
-                                color = Color(0xFF34495E),
-                                shape = RoundedCornerShape(12.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Box ${index + 1}",
-                            color = Color.White,
-                            fontSize = 16.sp
-                        )
-                    }
+                    RelicSlot(
+                        relic = selectedRelics[index],
+                        slotNumber = index + 1,
+                        onClick = {
+                            activeSlot = index
+                            pickingSlot = index
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Start button
+            Text(
+                text = "Your relics (${ownedRelics.size})",
+                color = TextWhite,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             Button(
                 onClick = {
                     navController.navigate("gameplay")
@@ -82,5 +115,23 @@ fun AdventureScreen(
                 )
             }
         }
+    }
+
+    val slotIndex = pickingSlot
+    if (slotIndex != null) {
+        RelicPickerDialog(
+            ownedRelics = ownedRelics,
+            onSelect = { relic ->
+                selectedIds = selectedIds.toMutableList().also { it[slotIndex] = relic.id }
+                activeSlot = slotIndex
+                pickingSlot = null
+            },
+            onClear = {
+                selectedIds = selectedIds.toMutableList().also { it[slotIndex] = null }
+                activeSlot = slotIndex
+                pickingSlot = null
+            },
+            onDismiss = { pickingSlot = null }
+        )
     }
 }

@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.feature.shop
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -79,3 +80,12 @@ class ShopState(
         return PurchaseResult.PURCHASED
     }
 }
+
+/**
+ * The shop wallet of the signed-in player, supplied by `CompositionLocalProvider` in the app
+ * navigation. Screens that need the player's relics (for example the adventure slots) read it
+ * from here instead of having it passed through their call arguments.
+ *
+ * It is null when no account is signed in.
+ */
+val LocalShopState = compositionLocalOf<ShopState?> { null }

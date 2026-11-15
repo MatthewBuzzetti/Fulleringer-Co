@@ -12,6 +12,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import com.example.kotlinkeep.feature.adventure.AdventureScreen
 import com.example.kotlinkeep.feature.authentication.LocalUserProvider
 import com.example.kotlinkeep.feature.gameplay.MainGameplayScreen
 import com.example.kotlinkeep.feature.settings.SettingsScreen
+import com.example.kotlinkeep.feature.shop.LocalShopState
 import com.example.kotlinkeep.feature.shop.ShopScreen
 import com.example.kotlinkeep.feature.shop.ShopState
 import com.example.kotlinkeep.feature.tutorial.HowToPlayScreen
@@ -91,18 +93,21 @@ private fun HomeTabs(navController: NavController, username: String, onSignOut: 
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .weight(1f)
-            ) { page ->
+            // Screens read the wallet from here instead of having relics passed in as arguments.
+            CompositionLocalProvider(LocalShopState provides shopState) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .weight(1f)
+                ) { page ->
 
-                when (page) {
-                    0 -> shopState?.let { ShopScreen(shop = it) }
-                    1 -> HowToPlayScreen()
-                    2 -> AdventureScreen(navController)
-                    3 -> AboutUsScreen()
-                    4 -> SettingsScreen(onSignOut = onSignOut)
+                    when (page) {
+                        0 -> shopState?.let { ShopScreen(shop = it) }
+                        1 -> HowToPlayScreen()
+                        2 -> AdventureScreen(navController)
+                        3 -> AboutUsScreen()
+                        4 -> SettingsScreen(onSignOut = onSignOut)
+                    }
                 }
             }
         }
