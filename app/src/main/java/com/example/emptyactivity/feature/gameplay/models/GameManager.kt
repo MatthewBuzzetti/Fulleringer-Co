@@ -72,7 +72,7 @@ class GameManager(
     // -------------------------
 
     // Checks whether the card at roomIndex may be played on target, without changing anything.
-    // Monsters and potions go on the hero; weapons and shields go into an empty hand slot.
+    // Monsters go on the hero; weapons, shields and potions go into an empty hand slot.
     // Anything except a monster can be stored in the backpack while it's empty.
     fun canPlay(roomIndex: Int, target: PlayTarget): Boolean {
         if (context.gameState.isGameOver) return false
@@ -83,8 +83,8 @@ class GameManager(
         }
 
         return when (card) {
-            is Monster, is Potion -> target == PlayTarget.HERO
-            is Weapon, is Shield -> {
+            is Monster -> target == PlayTarget.HERO
+            is Weapon, is Shield, is Potion -> {
                 val handSlot = target.toHandSlot() ?: return false
                 context.player.cardIn(handSlot) == null
             }
@@ -102,7 +102,10 @@ class GameManager(
         } else {
             when (card) {
                 is Monster -> fightMonster(roomIndex, card)
-                is Potion -> drinkPotion(roomIndex, card)
+                is Potion -> {
+                    context.room.removeCard(roomIndex)
+                    drinkPotion(card, target.toHandSlot() ?: return false)
+                }
                 is Weapon, is Shield -> equipCard(roomIndex, target.toHandSlot() ?: return false)
             }
         }
@@ -149,9 +152,10 @@ class GameManager(
         return damage - absorbed
     }
 
-    // Potions are used right away to heal the hero.
-    private fun drinkPotion(roomIndex: Int, potion: Potion) {
-        context.room.removeCard(roomIndex)
+    // A potion put in a hand is drunk right away to heal the hero. The empty bottle (value 0)
+    // stays in that hand, blocking it, until the room is cleared.
+    private fun drinkPotion(potion: Potion, handSlot: HandSlot) {
+        context.player.setCardIn(handSlot, potion.consumed())
         context.gameState.potionsUsed++
         heal(potion.value)
     }
@@ -264,7 +268,8 @@ class GameManager(
     }
 
     // Takes the backpack card out into an empty hand. Weapons and shields get equipped; a potion
-    // is drunk right away (it only heals now, not when it was stored).
+    // is drunk right away (it only heals now, not when it was stored) and its empty bottle stays
+    // in that hand until the room is cleared.
     // This doesn't count toward clearing the room since the card isn't coming from the room.
     // Returns false (and changes nothing) if the move is not allowed.
     fun moveBackpackToHand(handSlot: HandSlot): Boolean {
@@ -274,11 +279,7 @@ class GameManager(
         context.player.backpack = null
 
         when (card) {
-            // TODO (#45): the drunk potion should stay in this hand at 0 until the room is cleared
-            is Potion -> {
-                context.gameState.potionsUsed++
-                heal(card.value)
-            }
+            is Potion -> drinkPotion(card, handSlot)
             is Weapon, is Shield -> {
                 context.player.setCardIn(handSlot, card)
                 relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)

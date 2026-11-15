@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -24,7 +25,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
+import com.example.emptyactivity.feature.gameplay.models.cards.Potion
 import com.example.kotlinkeep.core.ui.NameplateDark
+
+private const val SPENT_ALPHA = 0.4f
 
 /**
  * Draws one card: its frame colour, gradient and artwork come from the card's class (see
@@ -34,9 +38,12 @@ import com.example.kotlinkeep.core.ui.NameplateDark
 @Composable
 internal fun DungeonCard(card: Card, modifier: Modifier = Modifier) {
     val style = card.style()
+    // a drunk potion waiting in a hand for the room to clear is drawn faded
+    val isSpent = card is Potion && card.isSpent
 
     Box(
         modifier = modifier
+            .alpha(if (isSpent) SPENT_ALPHA else 1f)
             .aspectRatio(0.72f)
             .background(style.background, RoundedCornerShape(10.dp))
             .border(BorderStroke(3.dp, style.frame), RoundedCornerShape(10.dp))
