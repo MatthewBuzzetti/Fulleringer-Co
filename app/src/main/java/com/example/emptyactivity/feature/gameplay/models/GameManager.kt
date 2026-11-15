@@ -72,7 +72,8 @@ class GameManager(
     // -------------------------
 
     // Checks whether the card at roomIndex may be played on target, without changing anything.
-    // Monsters go on the hero; weapons, shields and potions go into an empty hand slot.
+    // Monsters go on the hero, or on a hand slot holding a shield to block them.
+    // Weapons, shields and potions go into an empty hand slot.
     // Anything except a monster can be stored in the backpack while it's empty.
     fun canPlay(roomIndex: Int, target: PlayTarget): Boolean {
         if (context.gameState.isGameOver) return false
@@ -83,7 +84,10 @@ class GameManager(
         }
 
         return when (card) {
-            is Monster -> target == PlayTarget.HERO
+            is Monster -> {
+                val handSlot = target.toHandSlot() ?: return target == PlayTarget.HERO
+                context.player.cardIn(handSlot) is Shield
+            }
             is Weapon, is Shield, is Potion -> {
                 val handSlot = target.toHandSlot() ?: return false
                 context.player.cardIn(handSlot) == null
@@ -101,7 +105,14 @@ class GameManager(
             storeCard(roomIndex)
         } else {
             when (card) {
-                is Monster -> fightMonster(roomIndex, card)
+                is Monster -> {
+                    val handSlot = target.toHandSlot()
+                    if (handSlot == null) {
+                        fightMonster(roomIndex, card)
+                    } else {
+                        blockWithShield(roomIndex, card, handSlot)
+                    }
+                }
                 is Potion -> {
                     context.room.removeCard(roomIndex)
                     drinkPotion(card, target.toHandSlot() ?: return false)
@@ -115,8 +126,8 @@ class GameManager(
         return true
     }
 
-    // A monster attacks the hero. The best weapon in hand lowers its damage, then the shields
-    // absorb what's left (losing durability), and anything remaining hits the hero.
+    // A monster attacks the hero. Shields don't block here (drop the monster on a shield for that).
+    // TODO (#45): the best weapon still lowers the damage until weapons can attack row monsters.
     private fun fightMonster(roomIndex: Int, monster: Monster) {
         context.room.removeCard(roomIndex)
         var damage = monster.value
@@ -130,15 +141,25 @@ class GameManager(
             context.gameState.damageDone += weaponHit
         }
 
-        damage = absorbWithShield(HandSlot.LEFT, damage)
-        damage = absorbWithShield(HandSlot.RIGHT, damage)
-
         takeDamage(damage)
+        defeatMonster()
+    }
 
-        if (!context.gameState.isGameOver) {
-            context.gameState.enemiesKilled++
-            relicManager.trigger(RelicTrigger.ON_ENEMY_DEFEATED, context)
-        }
+    // A monster dropped on a shield: the shield absorbs what it can (losing that much value, and
+    // disappearing at 0) and any excess damage goes through to the hero.
+    private fun blockWithShield(roomIndex: Int, monster: Monster, handSlot: HandSlot) {
+        context.room.removeCard(roomIndex)
+
+        takeDamage(absorbWithShield(handSlot, monster.value))
+        defeatMonster()
+    }
+
+    // Counts the monster that just left the room as defeated, unless it killed the hero.
+    private fun defeatMonster() {
+        if (context.gameState.isGameOver) return
+
+        context.gameState.enemiesKilled++
+        relicManager.trigger(RelicTrigger.ON_ENEMY_DEFEATED, context)
     }
 
     // If a shield is in handSlot it absorbs as much damage as it can and loses that much durability
