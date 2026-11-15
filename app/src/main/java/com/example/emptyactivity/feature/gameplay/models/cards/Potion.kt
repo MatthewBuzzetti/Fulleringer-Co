@@ -7,4 +7,7 @@ class Potion(
     name: String,
     description: String,
     value: Int
-) : Card(id, name, description, value)
+) : Card(id, name, description, value) {
+    // A drunk potion stays in its hand slot at 0 until the room is cleared.
+    val isSpent: Boolean get() = value <= 0
+}

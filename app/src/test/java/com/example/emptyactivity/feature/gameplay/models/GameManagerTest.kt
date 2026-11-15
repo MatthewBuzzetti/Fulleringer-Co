@@ -364,4 +364,78 @@ class GameManagerTest {
         assertEquals(6, deck.count { it is Potion })
         assertEquals(deck.size, deck.map { it.id }.toSet().size)
     }
+
+    // -------------------------
+    // Clearing a room
+    // -------------------------
+
+    @Test
+    fun spentPotionsAreRemovedWhenTheRoomIsCleared() {
+        val game = startedGame(
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(3),
+            monster(3),
+            monster(3)
+        )
+        game.player.leftHand = potion(0)
+        game.player.rightHand = potion(0)
+
+        game.playCard(0, PlayTarget.HERO)
+        game.playCard(1, PlayTarget.HERO)
+        game.playCard(2, PlayTarget.HERO)
+
+        // the room was cleared and refilled
+        assertTrue(game.context.room.isFull())
+        assertNull(game.player.leftHand)
+        assertNull(game.player.rightHand)
+    }
+
+    @Test
+    fun weaponsAndShieldsStayWhenTheRoomIsCleared() {
+        val game = startedGame(
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(3),
+            monster(3),
+            monster(3)
+        )
+        val heldWeapon = weapon(5)
+        val heldShield = shield(4)
+        game.player.leftHand = heldWeapon
+        game.player.rightHand = heldShield
+
+        game.playCard(0, PlayTarget.HERO)
+        game.playCard(1, PlayTarget.HERO)
+        game.playCard(2, PlayTarget.HERO)
+
+        assertTrue(game.context.room.isFull())
+        assertSame(heldWeapon, game.player.leftHand)
+        assertSame(heldShield, game.player.rightHand)
+    }
+
+    @Test
+    fun spentPotionStaysUntilTheRoomIsCleared() {
+        val game = startedGame(
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(3),
+            monster(3),
+            monster(3)
+        )
+        val spent = potion(0)
+        game.player.leftHand = spent
+
+        game.playCard(0, PlayTarget.HERO)
+        game.playCard(1, PlayTarget.HERO)
+
+        // only 2 of the 3 cards needed have left the room
+        assertSame(spent, game.player.leftHand)
+    }
 }

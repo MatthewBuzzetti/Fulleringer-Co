@@ -156,8 +156,8 @@ class GameManager(
         heal(potion.value)
     }
 
-    // After a card is played: refill the room once enough cards were played, or win when
-    // the deck and the room are both empty.
+    // After a card is played: clear the room once enough cards were played (spent potions are
+    // removed from the hands and the room refills), or win when the deck and the room are both empty.
     private fun advanceRoom() {
         if (context.gameState.isGameOver) return
 
@@ -167,12 +167,24 @@ class GameManager(
         val roomDone = room.isEmpty() || (room.isCleared() && !deckEmpty)
         if (!roomDone) return
 
+        clearSpentPotions()
         relicManager.trigger(RelicTrigger.ON_ROOM_CLEARED, context)
 
         if (deckEmpty && room.isEmpty()) {
             endGame(victory = true)
         } else {
             drawRoomCards()
+        }
+    }
+
+    // Empties every hand slot holding a spent potion. Weapons and shields stay, since they're
+    // already removed as soon as they reach 0.
+    private fun clearSpentPotions() {
+        for (handSlot in HandSlot.entries) {
+            val potion = context.player.cardIn(handSlot) as? Potion ?: continue
+            if (potion.isSpent) {
+                context.player.setCardIn(handSlot, null)
+            }
         }
     }
 
@@ -262,7 +274,7 @@ class GameManager(
         context.player.backpack = null
 
         when (card) {
-            // TODO: once rounds exist, the used potion should stay in this hand until the round ends
+            // TODO (#45): the drunk potion should stay in this hand at 0 until the room is cleared
             is Potion -> {
                 context.gameState.potionsUsed++
                 heal(card.value)
