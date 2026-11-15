@@ -33,6 +33,13 @@ class Room {
         return card
     }
 
+    // puts card in place of the one at index (used when a monster survives an attack weakened)
+    fun replaceCard(index: Int, card: Card) {
+        if (index in cards.indices) {
+            cards[index] = card
+        }
+    }
+
     // checks if the room is full
     fun isFull(): Boolean {
         return cards.none { it == null }

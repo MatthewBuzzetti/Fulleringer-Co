@@ -12,8 +12,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
@@ -30,6 +33,9 @@ import com.example.kotlinkeep.core.ui.StoneLight
  * @param onDragStart called with the card's index, the card, its top-left corner and size in pixels
  * @param onDrag called with the finger movement (pixels) since the last event
  * @param onDragEnd called when the finger lifts or if its is cancelled
+ * @param highlights outline colour for each cell a held weapon is hovering over
+ * @param onCellBounds receives (index, rectangle in screen pixels) whenever a cell is laid out,
+ * so a weapon dragged from a hand can be dropped on a room card
  */
 @Composable
 internal fun DungeonRow(
@@ -37,7 +43,9 @@ internal fun DungeonRow(
     draggedIndex: Int?,
     onDragStart: (Int, Card, Offset, IntSize) -> Unit,
     onDrag: (Offset) -> Unit,
-    onDragEnd: () -> Unit
+    onDragEnd: () -> Unit,
+    highlights: Map<Int, Color> = emptyMap(),
+    onCellBounds: (Int, Rect) -> Unit = { _, _ -> }
 ) {
     Row(
         modifier = Modifier
@@ -51,10 +59,19 @@ internal fun DungeonRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         cards.forEachIndexed { index, card ->
+            val highlight = highlights[index]
             Box(
                 Modifier
                     .weight(1f)
                     .aspectRatio(0.72f)
+                    .onGloballyPositioned { onCellBounds(index, it.boundsInRoot()) }
+                    .then(
+                        if (highlight != null) {
+                            Modifier.border(4.dp, highlight, RoundedCornerShape(10.dp))
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 if (card != null) {
                     DraggableCard(
