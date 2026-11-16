@@ -93,7 +93,7 @@ private fun HomeTabs(navController: NavController, username: String, onSignOut: 
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Screens read the wallet from here instead of having relics passed in as arguments.
+            // Screens read the relics owned from here instead of having relics passed in as arguments.
             CompositionLocalProvider(LocalShopState provides shopState) {
                 HorizontalPager(
                     state = pagerState,

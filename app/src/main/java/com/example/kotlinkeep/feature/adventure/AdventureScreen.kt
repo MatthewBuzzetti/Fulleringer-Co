@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.kotlinkeep.core.model.ShopItem
 import com.example.kotlinkeep.core.ui.TextMuted
 import com.example.kotlinkeep.core.ui.TextWhite
 import com.example.kotlinkeep.feature.shop.LocalShopState
@@ -30,8 +31,9 @@ import com.example.kotlinkeep.feature.shop.LocalShopState
 /**
  * Adventure landing screen.
  *
- * The three slots hold the relics taken into a run: tapping a slot opens a picker, or tapping a
- * relic in the owned strip below equips it straight into the slot currently being filled.
+ * The three slots hold the relics taken into a run. Tapping a slot opens a picker with the
+ * player's owned relics; each relic can occupy one slot only, so choosing a relic that is
+ * already equipped in another slot moves it here instead of duplicating it.
  *
  * The player's relics come from [LocalShopState], so this screen is not handed any data
  * through its arguments.
@@ -48,6 +50,17 @@ fun AdventureScreen(
     var pickingSlot by remember { mutableStateOf<Int?>(null) }
 
     val selectedRelics = selectedIds.map { id -> ownedRelics.firstOrNull { it.id == id } }
+
+    // A relic may sit in one slot at a time: equipping it again moves it from the old slot.
+    fun equip(slotIndex: Int, relic: ShopItem) {
+        val updated = selectedIds.toMutableList()
+        val previousSlot = updated.indexOf(relic.id)
+        if (previousSlot >= 0) {
+            updated[previousSlot] = null
+        }
+        updated[slotIndex] = relic.id
+        selectedIds = updated
+    }
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -122,7 +135,7 @@ fun AdventureScreen(
         RelicPickerDialog(
             ownedRelics = ownedRelics,
             onSelect = { relic ->
-                selectedIds = selectedIds.toMutableList().also { it[slotIndex] = relic.id }
+                equip(slotIndex, relic)
                 activeSlot = slotIndex
                 pickingSlot = null
             },
