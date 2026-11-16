@@ -48,6 +48,36 @@ object FakeShopRelics {
             name = "Ranger's Bow",
             price = 450,
             imageRes = R.drawable.relic_rangers_bow
+        ),
+        ShopItem(
+            id = "lucky_coin",
+            name = "Lucky Coin",
+            price = 100,
+            imageRes = R.drawable.relic_lucky_coin
+        ),
+        ShopItem(
+            id = "smoke_bomb",
+            name = "Smoke Bomb",
+            price = 75,
+            imageRes = R.drawable.relic_smoke_bomb
+        ),
+        ShopItem(
+            id = "crystal_orb",
+            name = "Crystal Orb",
+            price = 50,
+            imageRes = R.drawable.relic_crystal_orb
+        ),
+        ShopItem(
+            id = "thorned_whip",
+            name = "Thorned Whip",
+            price = 50,
+            imageRes = R.drawable.relic_thorned_whip
+        ),
+        ShopItem(
+            id = "golden_chalice",
+            name = "Golden Chalice",
+            price = 500,
+            imageRes = R.drawable.relic_golden_chalice
         )
     )
 
