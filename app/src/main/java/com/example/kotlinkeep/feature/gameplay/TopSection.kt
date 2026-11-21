@@ -2,22 +2,33 @@ package com.example.kotlinkeep.feature.gameplay
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.emptyactivity.feature.gameplay.models.GameManager
+import com.example.kotlinkeep.core.ui.HeartRed
 
 /**
  * Top area of the screen: a fixed-height Box that holds the deck pile and the mulligan button.
@@ -54,18 +65,35 @@ internal fun TopSection(
             Spacer(Modifier.height(30.dp))
         }
 
-        // Mulligan: send the row under the deck and draw a new one, for some health
+        // Mulligan: send the row under the deck and draw a new one, for some health.
+        // Drawn as "cycle icon  -3  heart" instead of a word.
+        val cost = GameManager.MULLIGAN_HP_COST
         Button(
             onClick = onMulligan,
             enabled = canMulligan,
+            shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
             // the default disabled colours almost vanish on the dark background
             colors = ButtonDefaults.buttonColors(
                 disabledContainerColor = Color(0xFF2E3440),
                 disabledContentColor = Color(0xFF8A919C)
             ),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 8.dp)
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 8.dp)
+                // no visible words, so screen readers get the meaning from here
+                .semantics { contentDescription = "Mulligan, costs $cost health" }
         ) {
-            Text("Mulligan  -${GameManager.MULLIGAN_HP_COST} ❤", fontWeight = FontWeight.Bold)
+            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("-$cost", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                Icons.Default.Favorite,
+                contentDescription = null,
+                tint = if (canMulligan) HeartRed else HeartRed.copy(alpha = 0.4f),
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
