@@ -14,6 +14,11 @@ class GameManager(
     val context: GameContext,
     val relicManager: RelicManager
 ) {
+    companion object {
+        // health the hero pays to mulligan a room (not final yet, change it here)
+        const val MULLIGAN_HP_COST = 3
+    }
+
     var selectedCardIndex: Int? = null
         private set
 
@@ -56,6 +61,36 @@ class GameManager(
         if (drewCard) {
             relicManager.trigger(RelicTrigger.ON_ROOM_FILLED, context)
         }
+    }
+
+    // Checks whether the player may mulligan the room right now. It's allowed on any row (even a
+    // half-played one), but not twice in a row, not when the HP cost would kill the hero, and not
+    // when the deck is empty (the same cards would just come back).
+    fun canMulligan(): Boolean {
+        val state = context.gameState
+        if (state.isGameOver || state.usedMulliganThisRoom) return false
+        if (context.room.isEmpty() || context.deck.isEmpty()) return false
+
+        return context.player.health > MULLIGAN_HP_COST
+    }
+
+    // Mulligan: the hero pays MULLIGAN_HP_COST health, the cards left in the room go under the deck
+    // (in order) and the room is filled again from the top. This skips the room rather than
+    // clearing it, so spent potions stay in the hands and ON_ROOM_CLEARED doesn't fire.
+    // Returns false (and changes nothing) if the mulligan is not allowed.
+    fun mulligan(): Boolean {
+        if (!canMulligan()) return false
+
+        takeDamage(MULLIGAN_HP_COST)
+
+        val leftovers = context.room.cards.filterNotNull()
+        clearRoom()
+        context.deck.addToBottom(leftovers)
+        drawRoomCards()
+
+        context.gameState.usedMulliganThisRoom = true
+        context.gameState.mulligansUsed++
+        return true
     }
 
     // Removes all remaining cards from the room.
@@ -220,6 +255,7 @@ class GameManager(
         if (!roomDone) return
 
         clearSpentPotions()
+        context.gameState.usedMulliganThisRoom = false // a room was cleared, so the mulligan is back
         relicManager.trigger(RelicTrigger.ON_ROOM_CLEARED, context)
 
         if (deckEmpty && room.isEmpty()) {

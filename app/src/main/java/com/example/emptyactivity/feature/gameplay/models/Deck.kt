@@ -24,6 +24,11 @@ class Deck(
         return cards.removeAt(0)
     }
 
+    // puts cards under the deck in the given order, so they're drawn last (used by the mulligan).
+    fun addToBottom(cards: List<Card>) {
+        this.cards.addAll(cards)
+    }
+
     // shuffles the deck in a random order.
     fun shuffle() {
         cards.shuffle()
