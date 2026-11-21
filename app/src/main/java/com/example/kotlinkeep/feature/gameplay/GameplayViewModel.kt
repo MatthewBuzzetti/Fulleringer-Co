@@ -19,6 +19,7 @@ import com.example.kotlinkeep.core.model.SlotId
  * @property rightHand card held in the right hand slot, or null
  * @property backpack card stored in the backpack, or null
  * @property deckCount cards left to draw
+ * @property canMulligan whether the mulligan button is enabled right now
  */
 data class GameUiState(
     val hp: Int,
@@ -30,7 +31,8 @@ data class GameUiState(
     val deckCount: Int,
     val enemiesKilled: Int,
     val isGameOver: Boolean,
-    val isVictory: Boolean
+    val isVictory: Boolean,
+    val canMulligan: Boolean = false
 )
 
 /** Copies the current game data into a [GameUiState]. */
@@ -46,7 +48,8 @@ fun GameManager.toUiState(): GameUiState {
         deckCount = context.deck.size,
         enemiesKilled = context.gameState.enemiesKilled,
         isGameOver = context.gameState.isGameOver,
-        isVictory = context.gameState.isVictory
+        isVictory = context.gameState.isVictory,
+        canMulligan = canMulligan()
     )
 }
 
@@ -107,6 +110,11 @@ class GameplayViewModel(
         }
         if (done) uiState = game.toUiState()
         return done
+    }
+
+    /** Mulligans the room (the game decides if it's allowed). */
+    fun mulligan() {
+        if (game.mulligan()) uiState = game.toUiState()
     }
 
     /** Throws away the current run and starts a new one. */
