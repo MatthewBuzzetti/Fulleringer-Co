@@ -53,7 +53,8 @@ fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
         state = viewModel.uiState,
         canDrop = viewModel::canDrop,
         onDrop = { source, slot -> viewModel.drop(source, slot) },
-        onRestart = viewModel::restart
+        onRestart = viewModel::restart,
+        onMulligan = viewModel::mulligan
     )
 }
 
@@ -69,13 +70,15 @@ fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
  * @param canDrop whether the card picked up from a source may be dropped on a target (used for highlights)
  * @param onDrop called when a card is dropped on a target; the game decides if it is allowed
  * @param onRestart called by the "Play again" button once the run is over
+ * @param onMulligan called by the mulligan button; the game decides if it is allowed
  */
 @Composable
 internal fun MainGameplayContent(
     state: GameUiState,
     canDrop: (DragSource, DropTarget) -> Boolean,
     onDrop: (DragSource, DropTarget) -> Unit,
-    onRestart: () -> Unit
+    onRestart: () -> Unit,
+    onMulligan: () -> Unit = {}
 ) {
     var drag by remember { mutableStateOf<DragState?>(null) } // card currently being dragged
     var hoverTarget by remember { mutableStateOf<DropTarget?>(null) } // where the card is hovering
@@ -156,7 +159,11 @@ internal fun MainGameplayContent(
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            TopSection(deckCount = state.deckCount)
+            TopSection(
+                deckCount = state.deckCount,
+                canMulligan = state.canMulligan && drag == null,
+                onMulligan = onMulligan
+            )
             Spacer(Modifier.height(20.dp))
             DungeonRow(
                 cards = state.room,

@@ -648,4 +648,122 @@ class GameManagerTest {
         // only 2 of the 3 cards needed have left the room
         assertSame(spent, game.player.leftHand)
     }
+
+    // -------------------------
+    // Mulligan
+    // -------------------------
+
+    @Test
+    fun mulliganSendsTheRowUnderTheDeckAndRefillsIt() {
+        val row = listOf(monster(2), monster(3), monster(4), monster(5))
+        val next = listOf(weapon(2), shield(3), potion(4), monster(6))
+        val game = startedGame(*(row + next).toTypedArray())
+
+        assertTrue(game.mulligan())
+
+        assertEquals(next, game.room)
+        assertEquals(row, game.context.deck.cards)
+        assertEquals(20 - GameManager.MULLIGAN_HP_COST, game.player.health)
+        assertEquals(GameManager.MULLIGAN_HP_COST, game.state.damageTaken)
+        assertEquals(1, game.state.mulligansUsed)
+    }
+
+    @Test
+    fun mulliganWorksOnAHalfPlayedRow() {
+        val m3 = monster(3)
+        val m4 = monster(4)
+        val m5 = monster(5)
+        val a = weapon(2)
+        val b = shield(2)
+        val c = potion(2)
+        val game = startedGame(monster(2), m3, m4, m5, a, b, c)
+        game.playCard(0, PlayTarget.HERO) // HP 18
+
+        assertTrue(game.mulligan())
+
+        // the 3 deck cards come first, then the first leftover comes straight back
+        assertEquals(listOf(a, b, c, m3), game.room)
+        assertEquals(listOf(m4, m5), game.context.deck.cards)
+        assertEquals(15, game.player.health)
+    }
+
+    @Test
+    fun mulliganCannotBeUsedTwiceInARowButComesBackAfterARoomIsCleared() {
+        val game = startedGame(
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2)
+        )
+        assertTrue(game.mulligan())
+
+        assertFalse(game.canMulligan())
+        assertFalse(game.mulligan())
+        assertEquals(17, game.player.health)
+
+        game.playCard(0, PlayTarget.HERO)
+        game.playCard(1, PlayTarget.HERO)
+        assertFalse(game.canMulligan())
+        game.playCard(2, PlayTarget.HERO) // 3rd card out -> room cleared
+
+        assertTrue(game.canMulligan())
+    }
+
+    @Test
+    fun mulliganDoesNotCountAsClearingTheRoom() {
+        var roomsCleared = 0
+        val relic = Relic(
+            id = "test",
+            name = "Test",
+            description = "",
+            trigger = RelicTrigger.ON_ROOM_CLEARED,
+            effect = { roomsCleared++ }
+        )
+        val game = startedGame(
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(3),
+            relics = listOf(relic)
+        )
+        val spent = potion(0)
+        game.player.leftHand = spent
+
+        game.mulligan()
+
+        assertSame(spent, game.player.leftHand)
+        assertEquals(0, roomsCleared)
+    }
+
+    @Test
+    fun mulliganIsRefusedWhenItWouldKillTheHero() {
+        val game = startedGame(monster(2), monster(2), monster(2), monster(2), monster(3))
+        game.player.health = GameManager.MULLIGAN_HP_COST
+
+        assertFalse(game.canMulligan())
+        assertFalse(game.mulligan())
+        assertEquals(GameManager.MULLIGAN_HP_COST, game.player.health)
+
+        game.player.health = GameManager.MULLIGAN_HP_COST + 1
+        assertTrue(game.canMulligan())
+    }
+
+    @Test
+    fun mulliganIsRefusedWhenTheDeckIsEmptyOrTheGameIsOver() {
+        val lastRoom = startedGame(monster(2), monster(2), monster(2), monster(2))
+        assertFalse(lastRoom.mulligan())
+
+        val lost = startedGame(monster(20), monster(2), monster(2), monster(2), monster(3))
+        lost.playCard(0, PlayTarget.HERO)
+        assertTrue(lost.state.isGameOver)
+        assertFalse(lost.canMulligan())
+    }
 }
