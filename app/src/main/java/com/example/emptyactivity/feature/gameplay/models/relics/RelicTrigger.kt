@@ -14,5 +14,6 @@ enum class RelicTrigger {
     ON_CARD_EQUIPPED,
     ON_CARD_STORED,
     ON_ROOM_FILLED,
-    ON_ATTACK
+    ON_ATTACK,
+    ON_POTION_USED
 }

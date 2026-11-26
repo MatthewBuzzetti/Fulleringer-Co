@@ -75,7 +75,6 @@ object RelicRegistry {
             effect = { context ->
                 if (context.player.health <= 0) {
                     context.player.health = 1
-
                 }
             }
         ),
@@ -107,10 +106,10 @@ object RelicRegistry {
         ),
 
         Relic(
-            id = "overheal",
+            id = "heart_battery",
             name = "Heart Battery",
-            description = "Allows you to overheal by up to 3 HP.",
-            trigger = RelicTrigger.ON_HEAL,
+            description = "You can overheal by up to 3 health.",
+            trigger = RelicTrigger.ON_GAME_START,
             effect = { context ->
                 context.player.maxOverheal = 3
             }
