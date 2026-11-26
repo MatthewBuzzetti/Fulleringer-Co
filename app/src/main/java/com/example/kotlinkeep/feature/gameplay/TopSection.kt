@@ -48,7 +48,9 @@ internal fun TopSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp),
+            // pushes the whole screen down a little from the status bar (the hero area below
+            // shrinks to fit on short phones, so this doesn't bring back the overlap)
+            .padding(top = 64.dp),
         verticalAlignment = Alignment.Bottom
     ) {
         // Deck is called here (might put relic locks on it)
