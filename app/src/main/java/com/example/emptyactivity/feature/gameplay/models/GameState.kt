@@ -23,4 +23,9 @@ class GameState {
     // true after a mulligan until the next room is cleared (it can't be used twice in a row)
     var usedMulliganThisRoom: Boolean = false
     var mulligansUsed: Int = 0
+
+    var currentDamagedMonsterId: String? = null
+
+    var currentOverkillDamage = 0
+
 }

@@ -203,6 +203,13 @@ class GameManager(
             context.room.cards.getOrNull(roomIndex) is Monster
     }
 
+    private fun processPendingEnemyDefeats() {
+        while (context.gameState.pendingEnemyDefeats > 0) {
+            context.gameState.pendingEnemyDefeats--
+            defeatMonster()
+        }
+    }
+
     // The weapon in handSlot hits the monster at roomIndex. Both lose the other's value:
     // - weapon stronger: the monster is defeated and the weapon loses the monster's value
     // - monster stronger: the weapon is used up and the monster stays in the room, weakened
@@ -266,11 +273,7 @@ class GameManager(
         heal(potion.value)
 
         relicManager.trigger(RelicTrigger.ON_POTION_USED, context)
-
-        while (context.gameState.pendingEnemyDefeats > 0) {
-            context.gameState.pendingEnemyDefeats--
-            defeatMonster()
-        }
+        processPendingEnemyDefeats()
     }
 
     // After a card is played: clear the room once enough cards were played (spent potions are
