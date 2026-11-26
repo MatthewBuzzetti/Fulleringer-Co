@@ -33,10 +33,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.emptyactivity.feature.gameplay.models.GameFactory
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.core.model.SlotId
 import com.example.kotlinkeep.core.ui.HeartRed
+import com.example.kotlinkeep.feature.shop.LocalShopState
 import kotlin.math.roundToInt
 
 // outline colours while a dragged card hovers over a slot
@@ -48,7 +49,16 @@ private val InvalidDropColor = HeartRed
  * this composable only reads its [GameUiState] and sends drops to it.
  */
 @Composable
-fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
+fun MainGameplayScreen() {
+    val shopState = LocalShopState.current
+    val equippedRelics = remember(shopState?.selectedRelicIds) {
+        val ids = shopState?.selectedRelicIds.orEmpty().filterNotNull()
+        ids.mapNotNull { id -> RelicRegistry.allRelics.firstOrNull { it.id == id } }
+    }
+    val viewModel = remember(equippedRelics) {
+        GameplayViewModel(newGame = { GameFactory.createGame(relics = equippedRelics) })
+    }
+
     MainGameplayContent(
         state = viewModel.uiState,
         canDrop = viewModel::canDrop,
