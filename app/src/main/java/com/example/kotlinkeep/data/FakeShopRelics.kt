@@ -12,6 +12,7 @@ import com.example.kotlinkeep.core.model.ShopItem
  * Artwork is bundled in `res/drawable`, so the shop never depends on a network image host.
  */
 object FakeShopRelics {
+    // TODO: I'M GONNA BE SO FOR REAL I GOT NOT CLUE HOW ANY OF THIS SHIT WORKS BUT ITS ISLAMS PROBLEM NOW
     val items = listOf(
         ShopItem(
             id = "snackrifice",
