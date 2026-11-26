@@ -44,22 +44,17 @@ import com.example.kotlinkeep.feature.shop.LocalShopState
 fun AdventureScreen(
     navController: NavController
 ) {
-    val ownedRelics = LocalShopState.current?.ownedRelics.orEmpty()
-    var selectedIds by remember { mutableStateOf(listOf<String?>(null, null, null)) }
+    val shopState = LocalShopState.current
+    val ownedRelics = shopState?.ownedRelics.orEmpty()
+    val selectedIds = shopState?.selectedRelicIds ?: listOf(null, null, null)
     var activeSlot by remember { mutableStateOf(0) }
     var pickingSlot by remember { mutableStateOf<Int?>(null) }
 
-    val selectedRelics = selectedIds.map { id -> ownedRelics.firstOrNull { it.id == id } }
+    val selectedRelics = selectedIds.map { id -> ownedRelics.firstOrNull { id != null && it.id == id } }
 
     // A relic may sit in one slot at a time: equipping it again moves it from the old slot.
     fun equip(slotIndex: Int, relic: ShopItem) {
-        val updated = selectedIds.toMutableList()
-        val previousSlot = updated.indexOf(relic.id)
-        if (previousSlot >= 0) {
-            updated[previousSlot] = null
-        }
-        updated[slotIndex] = relic.id
-        selectedIds = updated
+        shopState?.setSelectedRelic(slotIndex, relic.id)
     }
 
     Box(
@@ -140,7 +135,7 @@ fun AdventureScreen(
                 pickingSlot = null
             },
             onClear = {
-                selectedIds = selectedIds.toMutableList().also { it[slotIndex] = null }
+                shopState?.setSelectedRelic(slotIndex, null)
                 activeSlot = slotIndex
                 pickingSlot = null
             },

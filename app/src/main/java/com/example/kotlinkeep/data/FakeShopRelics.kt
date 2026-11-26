@@ -14,10 +14,58 @@ import com.example.kotlinkeep.core.model.ShopItem
 object FakeShopRelics {
     val items = listOf(
         ShopItem(
+            id = "snackrifice",
+            name = "Snackrifice",
+            price = 150,
+            imageRes = R.drawable.relic_healing_potion
+        ),
+        ShopItem(
+            id = "time_hath_come",
+            name = "Time Hath Come",
+            price = 200,
+            imageRes = R.drawable.relic_crystal_orb
+        ),
+        ShopItem(
             id = "helpful_robot",
             name = "Helpful Robot",
             price = 600,
             imageRes = R.drawable.relic_helpful_robot
+        ),
+        ShopItem(
+            id = "lucky_pebble",
+            name = "Lucky Pebble",
+            price = 100,
+            imageRes = R.drawable.relic_lucky_coin
+        ),
+        ShopItem(
+            id = "echo_stone",
+            name = "Echo Stone",
+            price = 350,
+            imageRes = R.drawable.relic_crystal_orb
+        ),
+        ShopItem(
+            id = "excess_hammer",
+            name = "Excess Hammer",
+            price = 400,
+            imageRes = R.drawable.relic_shield_of_valor
+        ),
+        ShopItem(
+            id = "heart_battery",
+            name = "Heart Battery",
+            price = 300,
+            imageRes = R.drawable.relic_healing_potion
+        ),
+        ShopItem(
+            id = "acid_flask",
+            name = "Acid Flask",
+            price = 250,
+            imageRes = R.drawable.relic_healing_potion
+        ),
+        ShopItem(
+            id = "blood_chalice",
+            name = "Blood Chalice",
+            price = 500,
+            imageRes = R.drawable.relic_golden_chalice
         ),
         ShopItem(
             id = "amulet_of_protection",

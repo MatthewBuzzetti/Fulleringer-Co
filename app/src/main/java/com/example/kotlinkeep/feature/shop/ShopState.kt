@@ -40,6 +40,9 @@ class ShopState(
     var ownedItemIds by mutableStateOf(storage?.loadOwnedItemIds() ?: user.relics.toSet())
         private set
 
+    var selectedRelicIds by mutableStateOf<List<String?>>(listOf(null, null, null))
+        private set
+
     init {
         // The dummy account mirrors whatever was saved on this device.
         user.gold = gold
@@ -55,6 +58,20 @@ class ShopState(
 
     /** True when this account holds at least the price of [item]. */
     fun canAfford(item: ShopItem): Boolean = gold >= item.price
+
+    fun setSelectedRelic(index: Int, relicId: String?) {
+        val updated = selectedRelicIds.toMutableList()
+        if (relicId != null) {
+            val previousSlot = updated.indexOf(relicId)
+            if (previousSlot >= 0) {
+                updated[previousSlot] = null
+            }
+        }
+        if (index in updated.indices) {
+            updated[index] = relicId
+            selectedRelicIds = updated
+        }
+    }
 
     /**
      * Attempts to buy [item] for the signed-in account.
