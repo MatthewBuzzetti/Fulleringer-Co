@@ -1,6 +1,7 @@
 package com.example.kotlinkeep.data
 
 import com.example.kotlinkeep.core.model.ShopItem
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
@@ -15,8 +16,8 @@ import kotlinx.coroutines.tasks.await
 class FirestoreRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
-    private val usersCollection = db.collection("users")
-    private val relicsCollection = db.collection("relics")
+    private val usersCollection: CollectionReference = db.collection("users")
+    private val relicsCollection: CollectionReference = db.collection("relics")
 
     // ============================================================================
     // HELPER MAPPERS FOR EXISTING & NEW DOCUMENTS
