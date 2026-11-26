@@ -60,6 +60,10 @@ class GameManager(
         }
         if (drewCard) {
             relicManager.trigger(RelicTrigger.ON_ROOM_FILLED, context)
+
+            if (context.room.isEmpty()) {
+                advanceRoom()
+            }
         }
     }
 
@@ -207,13 +211,26 @@ class GameManager(
     // Returns false (and changes nothing) if the attack is not allowed.
     fun attack(handSlot: HandSlot, roomIndex: Int): Boolean {
         if (!canAttack(handSlot, roomIndex)) return false
+
         val weapon = context.player.cardIn(handSlot) as? Weapon ?: return false
         val monster = context.room.cards[roomIndex] as? Monster ?: return false
 
-        context.player.setCardIn(handSlot, weapon.weakenedBy(monster.value))
-        context.gameState.damageDone += minOf(weapon.value, monster.value)
+        // Set up the attack information.
+        context.gameState.currentAttackDamage = weapon.value
+        context.gameState.currentMonsterHealth = monster.value
 
-        val survivor = monster.weakenedBy(weapon.value)
+        // Allow relics to modify the attack.
+        relicManager.trigger(RelicTrigger.ON_ATTACK, context)
+
+        val attackDamage = context.gameState.currentAttackDamage
+
+        // Weapon durability is based on the original monster health.
+        context.player.setCardIn(handSlot, weapon.weakenedBy(monster.value))
+
+        context.gameState.damageDone += minOf(attackDamage, monster.value)
+
+        val survivor = monster.weakenedBy(attackDamage)
+
         if (survivor != null) {
             context.room.replaceCard(roomIndex, survivor)
         } else {
@@ -221,6 +238,11 @@ class GameManager(
             defeatMonster()
             advanceRoom()
         }
+
+        // Reset temporary attack information.
+        context.gameState.currentAttackDamage = 0
+        context.gameState.currentMonsterHealth = 0
+
         return true
     }
 

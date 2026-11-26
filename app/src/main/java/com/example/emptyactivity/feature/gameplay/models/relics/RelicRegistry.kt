@@ -4,39 +4,137 @@ package com.example.emptyactivity.feature.gameplay.models.relics
 object RelicRegistry {
 
     val allRelics = listOf(
-        // test relic
+
         Relic(
-            id = "healing_relic",
-            name = "Healing Relic",
-            description = "Heals 2 health when a room is cleared.",
+            id = "snackrifice",
+            name = "Snackrifice",
+            description = "Heal 2 health whenever you clear a room.",
             trigger = RelicTrigger.ON_ROOM_CLEARED,
             effect = { context ->
-                context.player.heal(5)
+                context.player.heal(2)
             }
         ),
+
         Relic(
             id = "time_hath_come",
             name = "Time Hath Come",
-            description = "Destroy any card that remains in a room for more than 2 rooms.",
-            trigger = RelicTrigger.ON_ROOM_CLEARED,
-            effect = { context ->}
+            description = "Cards that remain in the room for more than 3 room refills are destroyed.",
+            trigger = RelicTrigger.ON_ROOM_FILLED,
+            effect = { context ->
+
+                val currentCards = context.room.cards.filterNotNull()
+                val currentIds = currentCards.map { it.id }.toSet()
+
+                // Stop tracking cards that have left the room.
+                context.gameState.cardAges.keys.retainAll(currentIds)
+
+                for (index in context.room.cards.indices) {
+                    val card = context.room.cards[index] ?: continue
+
+                    val ages = context.gameState.cardAges
+
+                    if (ages.containsKey(card.id)) {
+                        // Card was already here during the previous room refill.
+                        ages[card.id] = ages[card.id]!! + 1
+                    } else {
+                        // Newly added card.
+                        ages[card.id] = 0
+                    }
+
+                    // Destroy cards older than 3 room refills.
+                    if (ages[card.id]!! > 3) {
+                        context.room.removeCard(index)
+                        ages.remove(card.id)
+                    }
+                }
+            }
         ),
+
         Relic(
             id = "helpful_robot",
             name = "Helpful Robot",
-            description = "If an attack would leave an enemy at 1 health, deal 1 extra damage.",
+            description = "If an attack would leave an enemy with 1 health, deal 1 extra damage.",
             trigger = RelicTrigger.ON_ATTACK,
-            effect = { context ->}
-        ),
-        Relic(
-            id = "revive_stone",
-            name = "Revive Stone",
-            description = "If you were to die, return back at 1 HP and destroy this relic.",
-            trigger = RelicTrigger.ON_DAMAGE_TAKEN,
-            effect = { context ->},
-            maxUses = 1
+            effect = { context ->
+
+                val damage = context.gameState.currentAttackDamage
+                val health = context.gameState.currentMonsterHealth
+
+                if (health - damage == 1) {
+                    context.gameState.currentAttackDamage += 1
+                }
+            }
         ),
 
+        Relic(
+            id = "lucky_pebble",
+            name = "Lucky Pebble",
+            description = "If you would die, return to 1 health. Breaks after use.",
+            maxUses = 1,
+            trigger = RelicTrigger.ON_DAMAGE_TAKEN,
+            effect = { context ->
+                if (context.player.health <= 0) {
+                    context.player.health = 1
+
+                }
+            }
+        ),
+
+        Relic(
+            id = "ricochet",
+            name = "Echo Stone",
+            description = "After damaging an enemy, deal 1 damage to another random enemy.",
+            trigger = RelicTrigger.ON_ENEMY_DAMAGED,
+            effect = { context ->
+                context.room.damageRandomEnemy(
+                    exclude = context.damagedEnemy,
+                    damage = 1
+                )
+            }
+        ),
+
+        Relic(
+            id = "overkill",
+            name = "Excess Hammer",
+            description = "Excess damage carries over to another random enemy.",
+            trigger = RelicTrigger.ON_ENEMY_DEFEATED,
+            effect = { context ->
+                context.room.damageRandomEnemy(
+                    exclude = context.damagedEnemy,
+                    damage = context.remainingDamage
+                )
+            }
+        ),
+
+        Relic(
+            id = "overheal",
+            name = "Heart Battery",
+            description = "Allows you to overheal by up to 3 HP.",
+            trigger = RelicTrigger.ON_HEAL,
+            effect = { context ->
+                context.player.maxOverheal = 3
+            }
+        ),
+
+        Relic(
+            id = "potion_damage",
+            name = "Acid Flask",
+            description = "Drinking a potion deals 2 damage to a random enemy.",
+            trigger = RelicTrigger.ON_POTION_USED,
+            effect = { context ->
+                context.room.damageRandomEnemy(damage = 2)
+            }
+        ),
+
+        Relic(
+            id = "dark_ones_blessing",
+            name = "Blood Chalice",
+            description = "Restore 1 HP whenever you defeat an enemy.",
+            trigger = RelicTrigger.ON_ENEMY_DEFEATED,
+            effect = { context ->
+                context.player.heal(1)
+            }
+        )
 
     )
 }

@@ -7,6 +7,12 @@ class GameState {
     var damageDone: Int = 0
     var damageTaken: Int = 0
     var healthHealed: Int = 0
+
+    var currentAttackDamage = 0
+
+    var currentMonsterHealth = 0
+    val cardAges = mutableMapOf<String, Int>()
+
     var isGameOver: Boolean = false
 
     // true when the run ended because the player got through the whole deck
