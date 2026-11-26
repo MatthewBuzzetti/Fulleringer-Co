@@ -222,31 +222,49 @@ class GameManager(
         val weapon = context.player.cardIn(handSlot) as? Weapon ?: return false
         val monster = context.room.cards[roomIndex] as? Monster ?: return false
 
-        // Set up the attack information.
         context.gameState.currentAttackDamage = weapon.value
         context.gameState.currentMonsterHealth = monster.value
 
-        // Allow relics to modify the attack.
+        // Helpful Robot can modify the attack damage.
         relicManager.trigger(RelicTrigger.ON_ATTACK, context)
 
         val attackDamage = context.gameState.currentAttackDamage
 
-        // Weapon durability is based on the original monster health.
+        // Weapon durability still uses the monster's original health.
         context.player.setCardIn(handSlot, weapon.weakenedBy(monster.value))
 
         context.gameState.damageDone += minOf(attackDamage, monster.value)
 
         val survivor = monster.weakenedBy(attackDamage)
+        val monsterDefeated = survivor == null
 
         if (survivor != null) {
             context.room.replaceCard(roomIndex, survivor)
         } else {
             context.room.removeCard(roomIndex)
-            defeatMonster()
-            advanceRoom()
         }
 
-        // Reset temporary attack information.
+        // Echo Stone can damage another monster.
+        context.gameState.currentDamagedMonsterId = monster.id
+        relicManager.trigger(RelicTrigger.ON_ENEMY_DAMAGED, context)
+
+        // Excess Hammer uses damage left over from the attack.
+        if (monsterDefeated) {
+            context.gameState.currentOverkillDamage =
+                (attackDamage - monster.value).coerceAtLeast(0)
+
+            defeatMonster()
+        }
+
+        // Prevent excess damage from carrying over to relic-caused defeats.
+        context.gameState.currentOverkillDamage = 0
+        context.gameState.currentDamagedMonsterId = null
+
+        processPendingEnemyDefeats()
+
+        // Check whether the room was cleared, even if a relic killed the last monster.
+        advanceRoom()
+
         context.gameState.currentAttackDamage = 0
         context.gameState.currentMonsterHealth = 0
 

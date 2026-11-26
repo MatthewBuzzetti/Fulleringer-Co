@@ -82,28 +82,60 @@ object RelicRegistry {
         ),
 
         Relic(
-            id = "ricochet",
+            id = "echo_stone",
             name = "Echo Stone",
-            description = "After damaging an enemy, deal 1 damage to another random enemy.",
+            description = "After damaging a monster, deal 1 damage to another random monster.",
             trigger = RelicTrigger.ON_ENEMY_DAMAGED,
             effect = { context ->
-                context.room.damageRandomEnemy(
-                    exclude = context.damagedEnemy,
-                    damage = 1
-                )
+
+                val damagedId = context.gameState.currentDamagedMonsterId
+
+                val targets = context.room.cards.withIndex()
+                    .filter { it.value is Monster && it.value.id != damagedId }
+
+                val target = targets.randomOrNull()
+
+                if (target != null) {
+                    val monster = target.value as Monster
+                    val weakened = monster.weakenedBy(1)
+
+                    if (weakened == null) {
+                        context.room.removeCard(target.index)
+                        context.gameState.pendingEnemyDefeats++
+                    } else {
+                        context.room.replaceCard(target.index, weakened)
+                    }
+                }
             }
         ),
 
         Relic(
-            id = "overkill",
+            id = "excess_hammer",
             name = "Excess Hammer",
-            description = "Excess damage carries over to another random enemy.",
+            description = "Excess damage from defeating a monster is dealt to another random monster.",
             trigger = RelicTrigger.ON_ENEMY_DEFEATED,
             effect = { context ->
-                context.room.damageRandomEnemy(
-                    exclude = context.damagedEnemy,
-                    damage = context.remainingDamage
-                )
+
+                val damage = context.gameState.currentOverkillDamage
+
+                if (damage > 0) {
+                    val targets = context.room.cards.withIndex()
+                        .filter { it.value is Monster }
+
+                    val target = targets.randomOrNull()
+
+                    if (target != null) {
+                        val monster = target.value as Monster
+                        val weakened = monster.weakenedBy(damage)
+
+                        if (weakened == null) {
+                            context.room.removeCard(target.index)
+                            context.gameState.pendingEnemyDefeats++
+                        } else {
+                            context.room.replaceCard(target.index, weakened)
+                        }
+                    }
+                }
             }
         ),
 
@@ -143,9 +175,9 @@ object RelicRegistry {
         ),
 
         Relic(
-            id = "dark_ones_blessing",
+            id = "blood_chalice",
             name = "Blood Chalice",
-            description = "Restore 1 HP whenever you defeat an enemy.",
+            description = "Heal 1 health whenever you defeat a monster.",
             trigger = RelicTrigger.ON_ENEMY_DEFEATED,
             effect = { context ->
                 context.player.heal(1)
