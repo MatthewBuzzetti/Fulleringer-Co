@@ -91,7 +91,10 @@ object RelicRegistry {
                 val damagedId = context.gameState.currentDamagedMonsterId
 
                 val targets = context.room.cards.withIndex()
-                    .filter { it.value is Monster && it.value.id != damagedId }
+                    .filter { entry ->
+                        val card = entry.value
+                        card is Monster && card.id != damagedId
+                    }
 
                 val target = targets.randomOrNull()
 
