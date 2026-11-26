@@ -863,11 +863,11 @@ class GameManagerTest {
     @Test
     fun test7_excessHammerTransfersActualLeftoverDamage() {
         val excessHammer = RelicRegistry.allRelics.first { it.id == "excess_hammer" }
-        val game = startedGame(weapon(7), monster(3), monster(5), monster(2), relics = listOf(excessHammer))
+        val game = startedGame(weapon(7), monster(3), monster(5), potion(2), relics = listOf(excessHammer))
         game.playCard(0, PlayTarget.LEFT_HAND)
-        game.attack(HandSlot.LEFT, 1)
+        game.attack(HandSlot.LEFT, 2)
 
-        assertEquals(1, game.room[2]?.value)
+        assertEquals(1, game.room[1]?.value)
     }
 
     @Test
