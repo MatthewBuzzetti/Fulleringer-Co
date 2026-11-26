@@ -161,6 +161,7 @@ class GameManager(
         }
 
         relicManager.trigger(RelicTrigger.ON_CARD_PLAYED, context)
+        processPendingDamageRequests()
         advanceRoom()
         return true
     }
@@ -189,6 +190,7 @@ class GameManager(
 
         context.gameState.enemiesKilled++
         relicManager.trigger(RelicTrigger.ON_ENEMY_DEFEATED, context)
+        processPendingDamageRequests()
     }
 
     // -------------------------
@@ -203,10 +205,50 @@ class GameManager(
             context.room.cards.getOrNull(roomIndex) is Monster
     }
 
-    private fun processPendingEnemyDefeats() {
-        while (context.gameState.pendingEnemyDefeats > 0) {
-            context.gameState.pendingEnemyDefeats--
-            defeatMonster()
+    fun damageMonster(roomIndex: Int, amount: Int, source: DamageSource): Boolean {
+        if (amount <= 0 || context.gameState.isGameOver) return false
+        val monster = context.room.cards.getOrNull(roomIndex) as? Monster ?: return false
+
+        context.gameState.damageDepth++
+        try {
+            val originalHealth = monster.value
+            context.gameState.currentDamagedMonsterId = monster.id
+            context.gameState.currentDamageAmount = amount
+            context.gameState.damageSource = source
+
+            val actualDamage = minOf(amount, originalHealth)
+            context.gameState.damageDone += actualDamage
+
+            val survivor = monster.weakenedBy(amount)
+            val isDefeated = survivor == null
+
+            if (survivor != null) {
+                context.room.replaceCard(roomIndex, survivor)
+            } else {
+                context.room.removeCard(roomIndex)
+            }
+
+            relicManager.trigger(RelicTrigger.ON_ENEMY_DAMAGED, context)
+            processPendingDamageRequests()
+
+            if (isDefeated) {
+                defeatMonster()
+            }
+
+            return true
+        } finally {
+            context.gameState.damageDepth--
+            if (context.gameState.damageDepth == 0) {
+                context.gameState.resetDamageEvent()
+                context.gameState.echoStoneTriggeredThisChain = false
+            }
+        }
+    }
+
+    private fun processPendingDamageRequests() {
+        while (context.gameState.pendingDamageRequests.isNotEmpty()) {
+            val request = context.gameState.pendingDamageRequests.removeAt(0)
+            damageMonster(request.roomIndex, request.amount, request.source)
         }
     }
 
@@ -229,44 +271,22 @@ class GameManager(
         relicManager.trigger(RelicTrigger.ON_ATTACK, context)
 
         val attackDamage = context.gameState.currentAttackDamage
+        val originalMonsterHealth = monster.value
 
         // Weapon durability still uses the monster's original health.
-        context.player.setCardIn(handSlot, weapon.weakenedBy(monster.value))
+        context.player.setCardIn(handSlot, weapon.weakenedBy(originalMonsterHealth))
 
-        context.gameState.damageDone += minOf(attackDamage, monster.value)
+        context.gameState.currentOverkillDamage =
+            (attackDamage - originalMonsterHealth).coerceAtLeast(0)
 
-        val survivor = monster.weakenedBy(attackDamage)
-        val monsterDefeated = survivor == null
-
-        if (survivor != null) {
-            context.room.replaceCard(roomIndex, survivor)
-        } else {
-            context.room.removeCard(roomIndex)
-        }
-
-        // Echo Stone can damage another monster.
-        context.gameState.currentDamagedMonsterId = monster.id
-        relicManager.trigger(RelicTrigger.ON_ENEMY_DAMAGED, context)
-
-        // Excess Hammer uses damage left over from the attack.
-        if (monsterDefeated) {
-            context.gameState.currentOverkillDamage =
-                (attackDamage - monster.value).coerceAtLeast(0)
-
-            defeatMonster()
-        }
-
-        // Prevent excess damage from carrying over to relic-caused defeats.
-        context.gameState.currentOverkillDamage = 0
-        context.gameState.currentDamagedMonsterId = null
-
-        processPendingEnemyDefeats()
-
-        // Check whether the room was cleared, even if a relic killed the last monster.
-        advanceRoom()
+        damageMonster(roomIndex, attackDamage, DamageSource.PLAYER_ATTACK)
 
         context.gameState.currentAttackDamage = 0
         context.gameState.currentMonsterHealth = 0
+        context.gameState.currentOverkillDamage = 0
+
+        processPendingDamageRequests()
+        advanceRoom()
 
         return true
     }
@@ -291,7 +311,7 @@ class GameManager(
         heal(potion.value)
 
         relicManager.trigger(RelicTrigger.ON_POTION_USED, context)
-        processPendingEnemyDefeats()
+        processPendingDamageRequests()
     }
 
     // After a card is played: clear the room once enough cards were played (spent potions are
@@ -367,6 +387,7 @@ class GameManager(
 
         context.room.removeCard(roomIndex)
         relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
+        processPendingDamageRequests()
     }
 
     // Stores a card in the player's backpack.
@@ -379,6 +400,7 @@ class GameManager(
         context.player.backpack = card
         context.room.removeCard(roomIndex)
         relicManager.trigger(RelicTrigger.ON_CARD_STORED, context)
+        processPendingDamageRequests()
     }
 
     // Applies damage to the player.
@@ -390,6 +412,7 @@ class GameManager(
         context.gameState.damageTaken += healthBefore - context.player.health
 
         relicManager.trigger(RelicTrigger.ON_DAMAGE_TAKEN, context)
+        processPendingDamageRequests()
 
         checkGameOver()
     }
@@ -418,6 +441,7 @@ class GameManager(
             is Weapon, is Shield -> {
                 context.player.setCardIn(handSlot, card)
                 relicManager.trigger(RelicTrigger.ON_CARD_EQUIPPED, context)
+                processPendingDamageRequests()
             }
             is Monster -> return false // never stored, canMoveBackpackToHand refuses it
         }
@@ -433,5 +457,6 @@ class GameManager(
         context.gameState.healthHealed += context.player.health - healthBefore
 
         relicManager.trigger(RelicTrigger.ON_HEALING_GIVEN, context)
+        processPendingDamageRequests()
     }
 }

@@ -1,5 +1,7 @@
 package com.example.emptyactivity.feature.gameplay.models.relics
 
+import com.example.emptyactivity.feature.gameplay.models.DamageRequest
+import com.example.emptyactivity.feature.gameplay.models.DamageSource
 import com.example.emptyactivity.feature.gameplay.models.cards.Monster
 
 // Stores all relics available in the game.
@@ -87,6 +89,7 @@ object RelicRegistry {
             description = "After damaging a monster, deal 1 damage to another random monster.",
             trigger = RelicTrigger.ON_ENEMY_DAMAGED,
             effect = { context ->
+                if (context.gameState.echoStoneTriggeredThisChain) return@Relic
 
                 val damagedId = context.gameState.currentDamagedMonsterId
 
@@ -96,19 +99,12 @@ object RelicRegistry {
                         card is Monster && card.id != damagedId
                     }
 
-                val target = targets.randomOrNull()
+                val target = targets.randomOrNull() ?: return@Relic
 
-                if (target != null) {
-                    val monster = target.value as Monster
-                    val weakened = monster.weakenedBy(1)
-
-                    if (weakened == null) {
-                        context.room.removeCard(target.index)
-                        context.gameState.pendingEnemyDefeats++
-                    } else {
-                        context.room.replaceCard(target.index, weakened)
-                    }
-                }
+                context.gameState.echoStoneTriggeredThisChain = true
+                context.gameState.pendingDamageRequests.add(
+                    DamageRequest(target.index, 1, DamageSource.RELIC)
+                )
             }
         ),
 
@@ -118,26 +114,18 @@ object RelicRegistry {
             description = "Excess damage from defeating a monster is dealt to another random monster.",
             trigger = RelicTrigger.ON_ENEMY_DEFEATED,
             effect = { context ->
-
                 val damage = context.gameState.currentOverkillDamage
+                context.gameState.currentOverkillDamage = 0
 
                 if (damage > 0) {
                     val targets = context.room.cards.withIndex()
                         .filter { it.value is Monster }
 
-                    val target = targets.randomOrNull()
+                    val target = targets.randomOrNull() ?: return@Relic
 
-                    if (target != null) {
-                        val monster = target.value as Monster
-                        val weakened = monster.weakenedBy(damage)
-
-                        if (weakened == null) {
-                            context.room.removeCard(target.index)
-                            context.gameState.pendingEnemyDefeats++
-                        } else {
-                            context.room.replaceCard(target.index, weakened)
-                        }
-                    }
+                    context.gameState.pendingDamageRequests.add(
+                        DamageRequest(target.index, damage, DamageSource.RELIC)
+                    )
                 }
             }
         ),
@@ -158,22 +146,14 @@ object RelicRegistry {
             description = "Drinking a potion deals 1 damage to a random enemy.",
             trigger = RelicTrigger.ON_POTION_USED,
             effect = { context ->
-
-                // Find a random monster in the room.
                 val enemies = context.room.cards.withIndex()
                     .filter { it.value is Monster }
 
                 val target = enemies.randomOrNull() ?: return@Relic
 
-                val monster = target.value as Monster
-                val weakenedMonster = monster.weakenedBy(1)
-
-                if (weakenedMonster == null) {
-                    context.room.removeCard(target.index)
-                    context.gameState.pendingEnemyDefeats++
-                } else {
-                    context.room.replaceCard(target.index, weakenedMonster)
-                }
+                context.gameState.pendingDamageRequests.add(
+                    DamageRequest(target.index, 1, DamageSource.RELIC)
+                )
             }
         ),
 

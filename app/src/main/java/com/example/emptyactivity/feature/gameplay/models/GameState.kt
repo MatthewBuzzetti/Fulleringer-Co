@@ -1,5 +1,17 @@
 package com.example.emptyactivity.feature.gameplay.models
 
+enum class DamageSource {
+    PLAYER_ATTACK,
+    RELIC,
+    CARD_DROP
+}
+
+data class DamageRequest(
+    val roomIndex: Int,
+    val amount: Int,
+    val source: DamageSource
+)
+
 // Holds extra data related to the game, such as enemies killed, potions used, etc.
 class GameState {
     var enemiesKilled: Int = 0
@@ -25,7 +37,18 @@ class GameState {
     var mulligansUsed: Int = 0
 
     var currentDamagedMonsterId: String? = null
+    var currentDamageAmount: Int = 0
+    var damageSource: DamageSource = DamageSource.PLAYER_ATTACK
+    val pendingDamageRequests = mutableListOf<DamageRequest>()
+    var damageDepth: Int = 0
+    var echoStoneTriggeredThisChain: Boolean = false
 
     var currentOverkillDamage = 0
 
+    fun resetDamageEvent() {
+        currentDamagedMonsterId = null
+        currentDamageAmount = 0
+        damageSource = DamageSource.PLAYER_ATTACK
+        currentOverkillDamage = 0
+    }
 }

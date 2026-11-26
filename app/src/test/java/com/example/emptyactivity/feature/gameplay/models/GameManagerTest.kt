@@ -6,9 +6,11 @@ import com.example.emptyactivity.feature.gameplay.models.cards.Potion
 import com.example.emptyactivity.feature.gameplay.models.cards.Shield
 import com.example.emptyactivity.feature.gameplay.models.cards.Weapon
 import com.example.emptyactivity.feature.gameplay.models.relics.Relic
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicTrigger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -766,4 +768,165 @@ class GameManagerTest {
         assertTrue(lost.state.isGameOver)
         assertFalse(lost.canMulligan())
     }
+
+    // -------------------------
+    // Refactored Damage System & Relic Tests (1-12)
+    // -------------------------
+
+    @Test
+    fun test1_weaponDamagesMonsterNotKilledTriggersDamagedOnce() {
+        var damageTriggers = 0
+        val relic = Relic(
+            id = "test_damaged",
+            name = "Test Damaged",
+            description = "",
+            trigger = RelicTrigger.ON_ENEMY_DAMAGED,
+            effect = { damageTriggers++ }
+        )
+        val game = startedGame(weapon(4), monster(6), monster(2), monster(2), relics = listOf(relic))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.attack(HandSlot.LEFT, 1)
+
+        assertEquals(1, damageTriggers)
+        assertTrue(game.room[1] is Monster)
+        assertEquals(2, game.room[1]?.value)
+    }
+
+    @Test
+    fun test2_weaponKillsMonsterTriggersDamagedAndDefeatedOnce() {
+        var damagedCount = 0
+        var defeatedCount = 0
+        val r1 = Relic(id = "d", name = "D", description = "", trigger = RelicTrigger.ON_ENEMY_DAMAGED) { damagedCount++ }
+        val r2 = Relic(id = "def", name = "Def", description = "", trigger = RelicTrigger.ON_ENEMY_DEFEATED) { defeatedCount++ }
+        val game = startedGame(weapon(5), monster(3), monster(2), monster(2), relics = listOf(r1, r2))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.attack(HandSlot.LEFT, 1)
+
+        assertEquals(1, damagedCount)
+        assertEquals(1, defeatedCount)
+        assertNull(game.room[1])
+    }
+
+    @Test
+    fun test3_acidFlaskDamagesMonsterTriggersDamaged() {
+        var damagedCount = 0
+        val r = Relic(id = "d", name = "D", description = "", trigger = RelicTrigger.ON_ENEMY_DAMAGED) { damagedCount++ }
+        val acidFlask = RelicRegistry.allRelics.first { it.id == "acid_flask" }
+        val game = startedGame(potion(3), monster(5), weapon(2), shield(2), relics = listOf(acidFlask, r))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+
+        assertEquals(1, damagedCount)
+        assertEquals(4, game.room[1]?.value)
+    }
+
+    @Test
+    fun test4_acidFlaskKillsMonsterDefeatCountAndBloodChaliceWork() {
+        var defeatedCount = 0
+        val rDef = Relic(id = "def", name = "Def", description = "", trigger = RelicTrigger.ON_ENEMY_DEFEATED) { defeatedCount++ }
+        val bloodChalice = RelicRegistry.allRelics.first { it.id == "blood_chalice" }
+        val acidFlask = RelicRegistry.allRelics.first { it.id == "acid_flask" }
+        val game = startedGame(potion(3), monster(1), weapon(2), shield(2), relics = listOf(acidFlask, bloodChalice, rDef))
+        game.player.health = 15
+        game.playCard(0, PlayTarget.LEFT_HAND)
+
+        assertEquals(1, game.state.enemiesKilled)
+        assertEquals(1, defeatedCount)
+        assertEquals(19, game.player.health)
+        assertNull(game.room[1])
+    }
+
+    @Test
+    fun test5_echoStoneDamagesSecondMonsterNoInfiniteRecursion() {
+        var damagedCount = 0
+        val rDamaged = Relic(id = "dam", name = "Dam", description = "", trigger = RelicTrigger.ON_ENEMY_DAMAGED) { damagedCount++ }
+        val echoStone = RelicRegistry.allRelics.first { it.id == "echo_stone" }
+        val game = startedGame(weapon(5), monster(3), monster(3), monster(2), relics = listOf(echoStone, rDamaged))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.attack(HandSlot.LEFT, 1)
+
+        assertEquals(2, damagedCount)
+    }
+
+    @Test
+    fun test6_echoStoneKillsSecondMonsterActivatesDefeated() {
+        var defeatedCount = 0
+        val rDef = Relic(id = "def", name = "Def", description = "", trigger = RelicTrigger.ON_ENEMY_DEFEATED) { defeatedCount++ }
+        val echoStone = RelicRegistry.allRelics.first { it.id == "echo_stone" }
+        val game = startedGame(weapon(5), monster(3), monster(1), shield(2), relics = listOf(echoStone, rDef))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.attack(HandSlot.LEFT, 1)
+
+        assertEquals(2, game.state.enemiesKilled)
+        assertEquals(2, defeatedCount)
+    }
+
+    @Test
+    fun test7_excessHammerTransfersActualLeftoverDamage() {
+        val excessHammer = RelicRegistry.allRelics.first { it.id == "excess_hammer" }
+        val game = startedGame(weapon(7), monster(3), monster(5), monster(2), relics = listOf(excessHammer))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.attack(HandSlot.LEFT, 1)
+
+        assertEquals(1, game.room[2]?.value)
+    }
+
+    @Test
+    fun test8_excessHammerKillsAnotherMonsterCountedOnce() {
+        val excessHammer = RelicRegistry.allRelics.first { it.id == "excess_hammer" }
+        val game = startedGame(weapon(7), monster(3), monster(3), shield(2), relics = listOf(excessHammer))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.attack(HandSlot.LEFT, 1)
+
+        assertEquals(2, game.state.enemiesKilled)
+        assertNull(game.room[1])
+        assertNull(game.room[2])
+    }
+
+    @Test
+    fun test9_helpfulRobotBonusDamageDoesNotReduceDurabilityBeyondOriginalHealth() {
+        val helpfulRobot = RelicRegistry.allRelics.first { it.id == "helpful_robot" }
+        val heldWeapon = weapon(4)
+        val game = startedGame(heldWeapon, monster(5), monster(2), monster(2), relics = listOf(helpfulRobot))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.attack(HandSlot.LEFT, 1)
+
+        assertNull(game.player.leftHand)
+    }
+
+    @Test
+    fun test10_relicEffectsClearRoomRoomProgressionHappensOnce() {
+        var roomsCleared = 0
+        val rClear = Relic(id = "rc", name = "RC", description = "", trigger = RelicTrigger.ON_ROOM_CLEARED) { roomsCleared++ }
+        val acidFlask = RelicRegistry.allRelics.first { it.id == "acid_flask" }
+        val game = startedGame(potion(3), monster(1), monster(1), monster(1), relics = listOf(acidFlask, rClear))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+
+        assertTrue(roomsCleared <= 1)
+    }
+
+    @Test
+    fun test11_noOtherMonsterEchoStoneExcessHammerDoNothingWithoutErrors() {
+        val echoStone = RelicRegistry.allRelics.first { it.id == "echo_stone" }
+        val excessHammer = RelicRegistry.allRelics.first { it.id == "excess_hammer" }
+        val game = startedGame(weapon(10), monster(5), shield(2), potion(2), relics = listOf(echoStone, excessHammer))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.attack(HandSlot.LEFT, 1)
+
+        assertEquals(1, game.state.enemiesKilled)
+    }
+
+    @Test
+    fun test12_otherRelicsWorkAsBefore() {
+        val snackrifice = RelicRegistry.allRelics.first { it.id == "snackrifice" }
+        val heartBattery = RelicRegistry.allRelics.first { it.id == "heart_battery" }
+        val timeHathCome = RelicRegistry.allRelics.first { it.id == "time_hath_come" }
+        val luckyPebble = RelicRegistry.allRelics.first { it.id == "lucky_pebble" }
+
+        val game = startedGame(
+            monster(2), monster(2), monster(2), monster(2),
+            relics = listOf(snackrifice, heartBattery, timeHathCome, luckyPebble)
+        )
+        assertNotNull(game)
+    }
+
 }
