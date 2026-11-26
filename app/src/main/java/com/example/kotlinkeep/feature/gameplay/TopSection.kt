@@ -1,12 +1,11 @@
 package com.example.kotlinkeep.feature.gameplay
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,7 +30,7 @@ import com.example.emptyactivity.feature.gameplay.models.GameManager
 import com.example.kotlinkeep.core.ui.HeartRed
 
 /**
- * Top area of the screen: a fixed-height Box that holds the deck pile and the mulligan button.
+ * Top area of the screen: the deck pile with its card count, and the mulligan button.
  *
  * @param deckCount cards left in the deck, shown under the pile
  * @param canMulligan whether the mulligan button is enabled
@@ -43,26 +42,28 @@ internal fun TopSection(
     canMulligan: Boolean = false,
     onMulligan: () -> Unit = {}
 ) {
-    Box(
+    // Only as tall as its content (it used to be a fixed 280dp with the deck pushed 100dp down,
+    // which left no room for the hero area on shorter phones). The deck and the mulligan button
+    // sit side by side so the button can't cover the deck on narrow phones.
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(280.dp)
+            .padding(top = 12.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
         // Deck is called here (might put relic locks on it)
         Column(
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = 100.dp),
+            modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(8.dp))
             DeckPile()
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 "$deckCount cards left",
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
-            Spacer(Modifier.height(30.dp))
         }
 
         // Mulligan: send the row under the deck and draw a new one, for some health.
@@ -79,8 +80,6 @@ internal fun TopSection(
                 disabledContentColor = Color(0xFF8A919C)
             ),
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 8.dp)
                 // no visible words, so screen readers get the meaning from here
                 .semantics { contentDescription = "Mulligan, costs $cost health" }
         ) {

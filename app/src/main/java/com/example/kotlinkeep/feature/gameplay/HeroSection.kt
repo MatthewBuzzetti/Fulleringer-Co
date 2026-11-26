@@ -2,12 +2,14 @@ package com.example.kotlinkeep.feature.gameplay
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +18,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.emptyactivity.feature.gameplay.models.HandSlot
@@ -62,13 +65,81 @@ internal fun HeroSection(
     onSlotBounds: (SlotId, Rect) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // The cards are sized from BOTH the width and the height that's left, so on short phones the
+    // hands, hero and backpack shrink to fit instead of overlapping (they used to be sized from
+    // the width only).
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // hero card height if the three cards fill the width (hands 1 : hero HERO_SCALE : hands 1)
+        val heroWidthFromWidth = (maxWidth - SLOT_GAP * 2) * (HERO_SCALE / (2 + HERO_SCALE))
+        val heroHeightFromWidth = heroWidthFromWidth / CARD_RATIO
+        // hero row + gap + backpack must also fit in the height that's left
+        val heroHeight = if (constraints.hasBoundedHeight) {
+            val heroHeightFromHeight = (maxHeight - BACKPACK_GAP) / (1f + BACKPACK_SCALE / HERO_SCALE)
+            minOf(heroHeightFromWidth, heroHeightFromHeight)
+        } else {
+            heroHeightFromWidth
+        }
+        val handHeight = heroHeight / HERO_SCALE
+        val backpackHeight = handHeight * BACKPACK_SCALE
+
+        HeroArea(
+            heroHeight = heroHeight,
+            handHeight = handHeight,
+            backpackHeight = backpackHeight,
+            hp = hp,
+            maxHp = maxHp,
+            heroName = heroName,
+            onHeroNameChange = onHeroNameChange,
+            leftHand = leftHand,
+            rightHand = rightHand,
+            backpack = backpack,
+            isBackpackDragged = isBackpackDragged,
+            onBackpackDragStart = onBackpackDragStart,
+            draggedHand = draggedHand,
+            onHandDragStart = onHandDragStart,
+            onDrag = onDrag,
+            onDragEnd = onDragEnd,
+            highlights = highlights,
+            onSlotBounds = onSlotBounds
+        )
+    }
+}
+
+private val SLOT_GAP = 10.dp // space between the hands and the hero
+private val BACKPACK_GAP = 12.dp // space above the backpack
+private const val CARD_RATIO = 0.72f // width / height of every card and slot
+private const val HERO_SCALE = 1.1f // the hero card is this much bigger than a hand slot
+private const val BACKPACK_SCALE = 0.9f // the backpack slot is this much smaller than a hand slot
+
+/** The hero area laid out with card heights already worked out by [HeroSection]. */
+@Composable
+private fun HeroArea(
+    heroHeight: Dp,
+    handHeight: Dp,
+    backpackHeight: Dp,
+    hp: Int,
+    maxHp: Int,
+    heroName: String,
+    onHeroNameChange: (String) -> Unit,
+    leftHand: Card?,
+    rightHand: Card?,
+    backpack: Card?,
+    isBackpackDragged: Boolean,
+    onBackpackDragStart: (Card, Offset, IntSize) -> Unit,
+    draggedHand: HandSlot?,
+    onHandDragStart: (HandSlot, Card, Offset, IntSize) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDragEnd: () -> Unit,
+    highlights: Map<SlotId, Color>,
+    onSlotBounds: (SlotId, Rect) -> Unit
+) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(SLOT_GAP, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // AI: onGloballyPositioned comes BEFORE rotate so we record the unrotated rectangle
@@ -80,7 +151,7 @@ internal fun HeroSection(
                 onDragEnd = onDragEnd,
                 highlight = highlights[SlotId.LEFT],
                 modifier = Modifier
-                    .weight(1f)
+                    .size(width = handHeight * CARD_RATIO, height = handHeight)
                     .onGloballyPositioned { onSlotBounds(SlotId.LEFT, it.boundsInRoot()) } // Ai
             )
             HeroCard(
@@ -90,7 +161,7 @@ internal fun HeroSection(
                 onHeroNameChange = onHeroNameChange,
                 highlight = highlights[SlotId.HERO],
                 modifier = Modifier
-                    .weight(1.1f)
+                    .size(width = heroHeight * CARD_RATIO, height = heroHeight)
                     .onGloballyPositioned { onSlotBounds(SlotId.HERO, it.boundsInRoot()) } // ai
             )
             HandSlotView(
@@ -101,19 +172,16 @@ internal fun HeroSection(
                 onDragEnd = onDragEnd,
                 highlight = highlights[SlotId.RIGHT],
                 modifier = Modifier
-                    .weight(1f)
+                    .size(width = handHeight * CARD_RATIO, height = handHeight)
                     .onGloballyPositioned { onSlotBounds(SlotId.RIGHT, it.boundsInRoot()) } // ai
             )
         }
 
-        // Backpack slot under the hero. weight(fill = false) + aspectRatio lets it shrink to the
-        // space that's left on smaller screens instead of being cut off.
+        // Backpack slot under the hero
         Box(
             modifier = Modifier
-                .padding(top = 12.dp)
-                .weight(1f, fill = false)
-                .fillMaxWidth(0.28f)
-                .aspectRatio(0.72f)
+                .padding(top = BACKPACK_GAP)
+                .size(width = backpackHeight * CARD_RATIO, height = backpackHeight)
                 .onGloballyPositioned { onSlotBounds(SlotId.BACKPACK, it.boundsInRoot()) }
         ) {
             EmptySlot(
