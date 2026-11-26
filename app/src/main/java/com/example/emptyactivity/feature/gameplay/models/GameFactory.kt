@@ -67,7 +67,7 @@ object GameFactory {
             "Goblin" to 4,
             "Skeleton" to 5,
             "Orc" to 6,
-            "Wolf" to 7,
+            "Imp" to 7,
             "Troll" to 8,
             "Wraith" to 9,
             "Ogre" to 10
