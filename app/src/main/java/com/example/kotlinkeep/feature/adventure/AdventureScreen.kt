@@ -47,6 +47,7 @@ fun AdventureScreen(
     val shopState = LocalShopState.current
     val ownedRelics = shopState?.ownedRelics.orEmpty()
     val selectedIds = shopState?.selectedRelicIds ?: listOf(null, null, null)
+
     var activeSlot by remember { mutableStateOf(0) }
     var pickingSlot by remember { mutableStateOf<Int?>(null) }
 
