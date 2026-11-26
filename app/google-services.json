@@ -12,7 +12,20 @@
           "package_name": "com.example.kotlinkeep"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "655445317454-3kfajekhumd08u5223934tmn64chb26o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.kotlinkeep",
+            "certificate_hash": "0e380d2c67552c0b0081d8368b8d4db3f84626db"
+          }
+        },
+        {
+          "client_id": "655445317454-01kjk1dtaenfk2e1o3up7qnqnbchlpdo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCrkEd-IN-1BWsH2OCWvPQRy07HlesONto"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "655445317454-01kjk1dtaenfk2e1o3up7qnqnbchlpdo.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

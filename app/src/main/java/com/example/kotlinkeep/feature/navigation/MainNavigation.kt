@@ -13,8 +13,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
@@ -22,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.kotlinkeep.data.ShopStorage
+import com.example.kotlinkeep.data.User
 import com.example.kotlinkeep.feature.about.AboutUsScreen
 import com.example.kotlinkeep.feature.adventure.AdventureScreen
 import com.example.kotlinkeep.feature.authentication.LocalUserProvider
@@ -47,14 +52,19 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
 @Composable
 private fun HomeTabs(navController: NavController, username: String, onSignOut: () -> Unit) {
     val pagerState = rememberPagerState(initialPage = 2) { 5 }
-
     val scope = rememberCoroutineScope()
-
-    // Gold and relics belong to the signed-in account: they are read from the dummy user record,
-    // kept here so they survive tab swipes, and saved locally so they survive app restarts.
     val context = LocalContext.current.applicationContext
-    val user = LocalUserProvider.current.findByUsername(username)
-    val shopState = remember(username) {
+
+    val userProvider = LocalUserProvider.current
+    var user by remember { mutableStateOf<User?>(null) }
+
+    // Fetch user details from Firestore
+    LaunchedEffect(username) {
+        user = userProvider.firestoreRepository.findByUsername(username)
+            ?: User(username = username, displayName = username)
+    }
+
+    val shopState = remember(user) {
         user?.let { ShopState(user = it, storage = ShopStorage(context, it.username)) }
     }
 
@@ -93,12 +103,10 @@ private fun HomeTabs(navController: NavController, username: String, onSignOut: 
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Screens read the relics owned from here instead of having relics passed in as arguments.
             CompositionLocalProvider(LocalShopState provides shopState) {
                 HorizontalPager(
                     state = pagerState,
-                    modifier = Modifier
-                        .weight(1f)
+                    modifier = Modifier.weight(1f)
                 ) { page ->
 
                     when (page) {
