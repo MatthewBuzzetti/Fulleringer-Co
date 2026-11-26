@@ -11,6 +11,8 @@ class GameState {
     var currentAttackDamage = 0
 
     var currentMonsterHealth = 0
+
+    var pendingEnemyDefeats = 0
     val cardAges = mutableMapOf<String, Int>()
 
     var isGameOver: Boolean = false

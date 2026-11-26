@@ -1,5 +1,7 @@
 package com.example.emptyactivity.feature.gameplay.models.relics
 
+import com.example.emptyactivity.feature.gameplay.models.cards.Monster
+
 // Stores all relics available in the game.
 object RelicRegistry {
 
@@ -116,12 +118,27 @@ object RelicRegistry {
         ),
 
         Relic(
-            id = "potion_damage",
+            id = "acid_flask",
             name = "Acid Flask",
-            description = "Drinking a potion deals 2 damage to a random enemy.",
+            description = "Drinking a potion deals 1 damage to a random enemy.",
             trigger = RelicTrigger.ON_POTION_USED,
             effect = { context ->
-                context.room.damageRandomEnemy(damage = 2)
+
+                // Find a random monster in the room.
+                val enemies = context.room.cards.withIndex()
+                    .filter { it.value is Monster }
+
+                val target = enemies.randomOrNull() ?: return@Relic
+
+                val monster = target.value as Monster
+                val weakenedMonster = monster.weakenedBy(1)
+
+                if (weakenedMonster == null) {
+                    context.room.removeCard(target.index)
+                    context.gameState.pendingEnemyDefeats++
+                } else {
+                    context.room.replaceCard(target.index, weakenedMonster)
+                }
             }
         ),
 

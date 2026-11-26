@@ -262,7 +262,15 @@ class GameManager(
     private fun drinkPotion(potion: Potion, handSlot: HandSlot) {
         context.player.setCardIn(handSlot, potion.consumed())
         context.gameState.potionsUsed++
+
         heal(potion.value)
+
+        relicManager.trigger(RelicTrigger.ON_POTION_USED, context)
+
+        while (context.gameState.pendingEnemyDefeats > 0) {
+            context.gameState.pendingEnemyDefeats--
+            defeatMonster()
+        }
     }
 
     // After a card is played: clear the room once enough cards were played (spent potions are
