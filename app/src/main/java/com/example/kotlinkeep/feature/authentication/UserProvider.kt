@@ -1,37 +1,131 @@
 ﻿package com.example.kotlinkeep.feature.authentication
 
+import android.content.Context
 import androidx.compose.runtime.compositionLocalOf
-import com.example.kotlinkeep.data.FakeUserDatabase
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import com.example.kotlinkeep.data.FirebaseAuthRepository
 import com.example.kotlinkeep.data.FirestoreRepository
 import com.example.kotlinkeep.data.User
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 
 /**
- * Provides the shared list of users and Firestore access through [LocalUserProvider].
+ * Provides shared user data, Firestore, and Firebase Auth access through [LocalUserProvider].
  */
 class UserProvider {
+    val firestoreRepository: FirestoreRepository = FirestoreRepository()
+    val authRepository: FirebaseAuthRepository = FirebaseAuthRepository()
+
+    val currentUserEmail: String?
+        get() = authRepository.currentUser?.email
+
     /**
-     * Firestore access for the shared database.
-     *
-     * It is created lazily so the app can start without `google-services.json`: Firebase is only
-     * initialised once something actually talks to the cloud database.
+     * Authenticates a user with Firebase Auth (Email/Password) and syncs their profile with Firestore.
      */
-    val firestoreRepository: FirestoreRepository by lazy { FirestoreRepository() }
+    suspend fun authenticate(email: String, password: String): Result<User> {
+        val authResult = authRepository.signIn(email, password)
+        if (authResult.isFailure) {
+            return Result.failure(authResult.exceptionOrNull() ?: Exception("Authentication failed"))
+        }
 
-    val users: List<User> get() = FakeUserDatabase.getAllUsers()
+        val firebaseUser = authResult.getOrNull()!!
+        val usernameKey = firebaseUser.email?.substringBefore("@") ?: firebaseUser.uid
+        val firestoreUser = firestoreRepository.findByUsername(usernameKey)
 
-    fun authenticate(username: String, password: String): User? =
-        FakeUserDatabase.authenticate(username, password)
+        val user = firestoreUser ?: User(
+            username = usernameKey,
+            password = "",
+            displayName = firebaseUser.displayName ?: usernameKey,
+            imageUrl = firebaseUser.photoUrl?.toString() ?: ""
+        )
+        if (firestoreUser == null) {
+            firestoreRepository.saveUser(user)
+        }
+        return Result.success(user)
+    }
 
-    fun findByUsername(username: String): User? = FakeUserDatabase.findByUsername(username)
-
-    fun addUser(
-        username: String,
+    /**
+     * Registers a new account with Firebase Auth and creates a User record in Firestore.
+     */
+    suspend fun addUser(
+        email: String,
         password: String,
         displayName: String,
         imageUrl: String = ""
-    ): Boolean = FakeUserDatabase.addUser(username, password, displayName, imageUrl)
+    ): Result<User> {
+        val authResult = authRepository.signUp(email, password, displayName)
+        if (authResult.isFailure) {
+            return Result.failure(authResult.exceptionOrNull() ?: Exception("Account creation failed"))
+        }
 
-    fun removeUser(username: String) = FakeUserDatabase.removeUser(username)
+        val usernameKey = email.trim().substringBefore("@")
+        val newUser = User(
+            username = usernameKey,
+            password = "",
+            displayName = displayName.ifBlank { usernameKey },
+            imageUrl = imageUrl,
+            gold = 100
+        )
+        firestoreRepository.saveUser(newUser)
+        return Result.success(newUser)
+    }
+
+    /**
+     * Authenticates using Google Sign-In via Credential Manager.
+     */
+    suspend fun signInWithGoogle(context: Context): Result<User> {
+        val webClientId = "655445317454-01kjk1dtaenfk2e1o3up7qnqnbchlpdo.apps.googleusercontent.com"
+        return try {
+            val credentialManager = CredentialManager.create(context)
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(webClientId)
+                .setAutoSelectEnabled(false)
+                .build()
+
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
+                .build()
+
+            val result = credentialManager.getCredential(context = context, request = request)
+            val credential = result.credential
+
+            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                val authResult = authRepository.signInWithGoogleIdToken(googleIdTokenCredential.idToken)
+                if (authResult.isSuccess) {
+                    val firebaseUser = authResult.getOrNull()!!
+                    val usernameKey = firebaseUser.email?.substringBefore("@") ?: firebaseUser.uid
+                    val firestoreUser = firestoreRepository.findByUsername(usernameKey)
+                    val user = firestoreUser ?: User(
+                        username = usernameKey,
+                        password = "",
+                        displayName = firebaseUser.displayName ?: googleIdTokenCredential.displayName ?: usernameKey,
+                        imageUrl = firebaseUser.photoUrl?.toString() ?: googleIdTokenCredential.profilePictureUri?.toString() ?: ""
+                    )
+                    if (firestoreUser == null) {
+                        firestoreRepository.saveUser(user)
+                    }
+                    Result.success(user)
+                } else {
+                    Result.failure(authResult.exceptionOrNull() ?: Exception("Google Authentication failed"))
+                }
+            } else {
+                Result.failure(Exception("Unsupported credential type"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Signs out the user from Firebase Auth.
+     */
+    fun signOut() {
+        authRepository.signOut()
+    }
 }
 
 /** Access the [UserProvider] supplied by `CompositionLocalProvider` in `AppLayout`. */

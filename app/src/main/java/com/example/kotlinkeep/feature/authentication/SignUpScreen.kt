@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -15,18 +16,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /**
- * A screen that creates a new user through the [UserProvider].
+ * Screen for creating a new Firebase user account.
  *
- * @param onSignUpSuccess a callback lambda triggered after the user is added.
- * Returns the username and display name of the new user.
+ * @param onSignUpSuccess Callback triggered after account creation in Firebase.
+ * Returns the username and display name.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,15 +38,19 @@ fun SignUpScreen(
     onBackToLogin: () -> Unit = {}
 ) {
     val userProvider = LocalUserProvider.current
+    val scope = rememberCoroutineScope()
+
     var displayName by rememberSaveable { mutableStateOf("") }
-    var username by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirmPassword by rememberSaveable { mutableStateOf("") }
     var imageUrl by rememberSaveable { mutableStateOf("") }
+
     var displayNameError by rememberSaveable { mutableStateOf<String?>(null) }
-    var usernameError by rememberSaveable { mutableStateOf<String?>(null) }
+    var emailError by rememberSaveable { mutableStateOf<String?>(null) }
     var passwordError by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmError by rememberSaveable { mutableStateOf<String?>(null) }
+    var isLoading by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -69,19 +76,19 @@ fun SignUpScreen(
         )
 
         OutlinedTextField(
-            value = username,
-            onValueChange = { username = it; usernameError = null },
-            label = { Text("Username") },
+            value = email,
+            onValueChange = { email = it; emailError = null },
+            label = { Text("Email Address") },
             singleLine = true,
-            isError = usernameError != null,
-            supportingText = { usernameError?.let { Text(it) } },
+            isError = emailError != null,
+            supportingText = { emailError?.let { Text(it) } },
             modifier = Modifier.fillMaxWidth()
         )
 
         OutlinedTextField(
             value = password,
             onValueChange = { password = it; passwordError = null },
-            label = { Text("Password") },
+            label = { Text("Password (min 6 characters)") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             isError = passwordError != null,
@@ -113,25 +120,38 @@ fun SignUpScreen(
         Button(
             onClick = {
                 displayNameError = if (displayName.isBlank()) "Display name cannot be blank" else null
-                usernameError = if (username.isBlank()) "Username cannot be blank" else null
-                passwordError = if (password.isBlank()) "Password cannot be blank" else null
+                emailError = if (email.isBlank()) "Email address cannot be blank" else null
+                passwordError = if (password.length < 6) "Password must be at least 6 characters" else null
                 confirmError = if (confirmPassword != password) "Passwords do not match" else null
 
-                val valid = listOf(displayNameError, usernameError, passwordError, confirmError)
+                val valid = listOf(displayNameError, emailError, passwordError, confirmError)
                     .all { it == null }
                 if (valid) {
-                    if (userProvider.addUser(username, password, displayName, imageUrl)) {
-                        onSignUpSuccess(username.trim(), displayName.trim())
-                    } else {
-                        usernameError = "Username is already taken"
+                    isLoading = true
+                    scope.launch {
+                        val result = userProvider.addUser(email.trim(), password, displayName.trim(), imageUrl.trim())
+                        isLoading = false
+                        result.onSuccess { user ->
+                            onSignUpSuccess(user.username, user.displayName)
+                        }.onFailure { exception ->
+                            emailError = exception.localizedMessage ?: "Failed to create account"
+                        }
                     }
                 }
             },
+            enabled = !isLoading,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
         ) {
-            Text(text = "Sign Up", style = MaterialTheme.typography.titleMedium)
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.height(24.dp)
+                )
+            } else {
+                Text(text = "Sign Up", style = MaterialTheme.typography.titleMedium)
+            }
         }
 
         TextButton(onClick = onBackToLogin) {
