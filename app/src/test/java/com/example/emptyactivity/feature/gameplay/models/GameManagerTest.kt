@@ -682,22 +682,40 @@ class GameManagerTest {
     }
 
     @Test
-    fun mulliganWorksOnAHalfPlayedRow() {
-        val m3 = monster(3)
-        val m4 = monster(4)
-        val m5 = monster(5)
-        val a = weapon(2)
-        val b = shield(2)
-        val c = potion(2)
-        val game = startedGame(monster(2), m3, m4, m5, a, b, c)
-        game.playCard(0, PlayTarget.HERO) // HP 18
+    fun mulliganIsRefusedOnceARowCardIsPlayed() {
+        val deck = listOf(monster(2), shield(3), potion(2), monster(5), weapon(2), shield(2), potion(2))
+        for (target in listOf(PlayTarget.HERO, PlayTarget.LEFT_HAND, PlayTarget.BACKPACK)) {
+            val game = startedGame(*deck.toTypedArray())
+            val index = if (target == PlayTarget.HERO) 0 else 1 // monster on hero, shield elsewhere
+            assertTrue(game.canMulligan())
 
-        assertTrue(game.mulligan())
+            assertTrue(game.playCard(index, target))
 
-        // the 3 deck cards come first, then the first leftover comes straight back
-        assertEquals(listOf(a, b, c, m3), game.room)
-        assertEquals(listOf(m4, m5), game.context.deck.cards)
-        assertEquals(15, game.player.health)
+            assertFalse("after playing to $target", game.canMulligan())
+            assertFalse(game.mulligan())
+            assertEquals(3, game.room.count { it != null })
+        }
+    }
+
+    @Test
+    fun mulliganIsRefusedAfterAttackingARowMonsterEvenIfItSurvives() {
+        val game = startedGame(monster(9), monster(2), monster(3), monster(4), monster(5))
+        game.player.leftHand = weapon(2)
+
+        game.attack(HandSlot.LEFT, 0) // the monster survives at 7, so the row is still full
+
+        assertTrue(game.context.room.isFull())
+        assertFalse(game.canMulligan())
+    }
+
+    @Test
+    fun movingTheBackpackCardDoesNotCommitToTheRoom() {
+        val game = startedGame(monster(2), monster(3), monster(4), monster(5), monster(6))
+        game.player.backpack = shield(3) // stored in an earlier room
+
+        assertTrue(game.moveBackpackToHand(HandSlot.LEFT))
+
+        assertTrue(game.canMulligan())
     }
 
     @Test
