@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.feature.shop
 
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.data.User
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,7 +9,7 @@ import org.junit.Test
 
 class ShopStatePurchaseTest {
 
-    /** The one relic the shop sells right now: the one registered in the relic registry. */
+    /** A relic the shop sells, used for the purchase rules below. */
     private val healingRelicId = "healing_relic"
 
     private fun shop(gold: Int = 300, relics: List<String> = emptyList()) =
@@ -17,10 +18,11 @@ class ShopStatePurchaseTest {
     private fun ShopState.relic(id: String) = items.first { it.id == id }
 
     @Test
-    fun theShopSellsTheRelicFromTheGameplayRegistry() {
+    fun theShopSellsEveryRelicFromTheGameplayRegistry() {
         val shop = shop()
 
-        assertEquals(listOf(healingRelicId), shop.items.map { it.id })
+        assertEquals(RelicRegistry.allRelics.map { it.id }, shop.items.map { it.id })
+        assertEquals(RelicRegistry.allRelics.map { it.price }, shop.items.map { it.price })
     }
 
     @Test

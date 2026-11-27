@@ -1,6 +1,7 @@
 package com.example.kotlinkeep.feature.gameplay
 
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicTrigger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -45,7 +46,14 @@ class RelicSlotsTest {
     fun onlyRegisteredRelicsHaveAGameplayEffect() {
         assertEquals(
             listOf("healing_relic"),
-            RelicRegistry.findAll(listOf(null, "healing_relic", "lucky_coin")).map { it.id }
+            RelicRegistry.findAll(listOf(null, "healing_relic", "not_a_relic")).map { it.id }
         )
+    }
+
+    @Test
+    fun everyTriggerHasARelicToTestIt() {
+        val triggersWithARelic = RelicRegistry.allRelics.map { it.trigger }.toSet()
+
+        assertEquals(RelicTrigger.entries.toSet(), triggersWithARelic)
     }
 }
