@@ -27,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.data.ShopStorage
 import com.example.kotlinkeep.data.User
 import com.example.kotlinkeep.data.UserStats
@@ -65,6 +66,18 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
         } else {
             AccountSource.Offline(user)
         }
+    }
+
+    // Seed and observe database relics so any new ones created by devs load to all players instantly
+    LaunchedEffect(Unit) {
+        userProvider.firestoreRepository.seedRelicsIfNeeded(RelicRegistry.defaultRelics)
+        userProvider.firestoreRepository.observeRelics()
+            .catch { }
+            .collectLatest { relicMaps ->
+                if (relicMaps.isNotEmpty()) {
+                    RelicRegistry.updateFromMaps(relicMaps)
+                }
+            }
     }
 
     // The player's wallet lives here (above both the home tabs and the gameplay screen) so the

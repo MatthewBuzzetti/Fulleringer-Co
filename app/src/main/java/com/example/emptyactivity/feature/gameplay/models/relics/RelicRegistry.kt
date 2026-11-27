@@ -1,5 +1,6 @@
 package com.example.emptyactivity.feature.gameplay.models.relics
 
+import com.example.emptyactivity.feature.gameplay.models.GameContext
 import com.example.kotlinkeep.R
 
 // Stores all relics available in the game.
@@ -13,7 +14,7 @@ object RelicRegistry {
     // Gold every relic in this test set costs, cheap enough to buy the whole set quickly.
     private const val TEST_PRICE = 25
 
-    val allRelics = listOf(
+    val defaultRelics = listOf(
         // ON_GAME_START
         Relic(
             id = "blood_chalice",
@@ -148,10 +149,93 @@ object RelicRegistry {
         )
     )
 
+    private var customRelics = listOf<Relic>()
+
+    val allRelics: List<Relic>
+        get() {
+            val map = defaultRelics.associateBy { it.id }.toMutableMap()
+            for (r in customRelics) {
+                map[r.id] = r
+            }
+            return map.values.toList()
+        }
+
+    fun updateRelics(newRelics: List<Relic>) {
+        customRelics = newRelics
+    }
+
+    fun updateFromMaps(maps: List<Map<String, Any>>) {
+        customRelics = maps.map(::parseRelic)
+    }
+
+    fun parseRelic(map: Map<String, Any>): Relic {
+        val id = (map["id"] as? String)?.trim().takeIf { !it.isNullOrEmpty() } ?: "unknown_relic"
+        val name = (map["name"] as? String) ?: id
+        val description = (map["description"] as? String) ?: ""
+        val price = (map["price"] as? Number)?.toInt() ?: TEST_PRICE
+        val triggerStr = (map["trigger"] as? String) ?: "ON_TURN_START"
+        val imageName = (map["imageName"] as? String) ?: (map["imageRes"] as? String) ?: id
+
+        val existing = defaultRelics.firstOrNull { it.id.equals(id, ignoreCase = true) }
+        val trigger = parseRelicTrigger(triggerStr)
+        val imageRes = resolveRelicImage(imageName.takeIf { !it.isNullOrEmpty() } ?: existing?.id)
+        val effect = existing?.effect ?: createDefaultEffect(trigger, description)
+
+        return Relic(
+            id = id,
+            name = name,
+            description = description,
+            imageRes = imageRes,
+            price = price,
+            trigger = trigger,
+            effect = effect
+        )
+    }
+
+    fun parseRelicTrigger(triggerStr: String?): RelicTrigger {
+        return try {
+            RelicTrigger.valueOf(triggerStr?.uppercase()?.trim() ?: "ON_TURN_START")
+        } catch (e: Exception) {
+            RelicTrigger.ON_TURN_START
+        }
+    }
+
+    fun resolveRelicImage(imageName: String?): Int {
+        return when (imageName?.lowercase()?.trim()) {
+            "relic_golden_chalice", "blood_chalice" -> R.drawable.relic_golden_chalice
+            "relic_rangers_bow", "rangers_bow" -> R.drawable.relic_rangers_bow
+            "relic_helpful_robot", "helpful_robot" -> R.drawable.relic_helpful_robot
+            "relic_flame_sword", "flame_sword" -> R.drawable.relic_flame_sword
+            "relic_crystal_orb", "crystal_orb" -> R.drawable.relic_crystal_orb
+            "relic_thorned_whip", "thorned_whip" -> R.drawable.relic_thorned_whip
+            "relic_amulet_of_protection", "amulet_of_protection" -> R.drawable.relic_amulet_of_protection
+            "relic_lucky_coin", "lucky_coin" -> R.drawable.relic_lucky_coin
+            "relic_healing_potion", "healing_relic", "healing_potion" -> R.drawable.relic_healing_potion
+            "relic_shield_of_valor", "shield_of_valor" -> R.drawable.relic_shield_of_valor
+            "relic_smoke_bomb", "smoke_bomb" -> R.drawable.relic_smoke_bomb
+            "relic_unknown", "unknown" -> R.drawable.relic_unknown
+            else -> R.drawable.relic_unknown
+        }
+    }
+
+    fun createDefaultEffect(trigger: RelicTrigger, description: String): (GameContext) -> Unit {
+        val amount = Regex("(\\d+)").find(description)?.value?.toInt() ?: 1
+        val isDamage = description.contains("cost", ignoreCase = true) ||
+                       description.contains("damage", ignoreCase = true) ||
+                       description.contains("lose", ignoreCase = true)
+        return { context ->
+            if (isDamage) {
+                context.player.takeDamage(amount)
+            } else {
+                context.player.heal(amount)
+            }
+        }
+    }
+
     // Returns the relic with this id, or null if it has no gameplay effect yet.
     // The ids are the same ones the shop and the adventure screen use (e.g. "healing_relic"),
     // so every relic registered here is sellable, ownable and usable in a run.
-    fun find(id: String): Relic? = allRelics.firstOrNull { it.id == id }
+    fun find(id: String): Relic? = allRelics.firstOrNull { it.id.equals(id, ignoreCase = true) }
 
     // The gameplay relics for the ids picked on the adventure screen (empty slots and ids
     // without an effect yet are skipped).
