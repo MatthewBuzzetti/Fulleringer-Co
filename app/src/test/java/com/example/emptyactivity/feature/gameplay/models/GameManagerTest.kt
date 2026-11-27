@@ -1030,10 +1030,12 @@ class GameManagerTest {
         val luckyPebble = RelicRegistry.allRelics.first { it.id == "lucky_pebble" }
 
         val game = startedGame(
-            monster(2), monster(2), monster(2), monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
+            monster(2),
             relics = listOf(snackrifice, heartBattery, timeHathCome, luckyPebble)
         )
         assertNotNull(game)
     }
-
 }

@@ -1,15 +1,9 @@
 package com.example.emptyactivity.feature.gameplay.models
 
-enum class DamageSource {
-    PLAYER_ATTACK,
-    RELIC,
-    CARD_DROP
-}
-
+// Damage queued by a relic during another damage event, applied once that event unwinds.
 data class DamageRequest(
     val roomIndex: Int,
-    val amount: Int,
-    val source: DamageSource
+    val amount: Int
 )
 
 // Holds extra data related to the game, such as enemies killed, potions used, etc.
@@ -23,8 +17,6 @@ class GameState {
     var currentAttackDamage = 0
 
     var currentMonsterHealth = 0
-
-    var pendingEnemyDefeats = 0
     val cardAges = mutableMapOf<String, Int>()
 
     var isGameOver: Boolean = false
@@ -44,8 +36,6 @@ class GameState {
     var mulligansUsed: Int = 0
 
     var currentDamagedMonsterId: String? = null
-    var currentDamageAmount: Int = 0
-    var damageSource: DamageSource = DamageSource.PLAYER_ATTACK
     val pendingDamageRequests = mutableListOf<DamageRequest>()
     var damageDepth: Int = 0
     var echoStoneTriggeredThisChain: Boolean = false
@@ -54,8 +44,6 @@ class GameState {
 
     fun resetDamageEvent() {
         currentDamagedMonsterId = null
-        currentDamageAmount = 0
-        damageSource = DamageSource.PLAYER_ATTACK
         currentOverkillDamage = 0
     }
 }

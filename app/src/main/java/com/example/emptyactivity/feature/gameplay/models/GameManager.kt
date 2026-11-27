@@ -234,7 +234,7 @@ class GameManager(
             context.room.cards.getOrNull(roomIndex) is Monster
     }
 
-    fun damageMonster(roomIndex: Int, amount: Int, source: DamageSource): Boolean {
+    fun damageMonster(roomIndex: Int, amount: Int): Boolean {
         if (amount <= 0 || context.gameState.isGameOver) return false
         val monster = context.room.cards.getOrNull(roomIndex) as? Monster ?: return false
 
@@ -242,8 +242,6 @@ class GameManager(
         try {
             val originalHealth = monster.value
             context.gameState.currentDamagedMonsterId = monster.id
-            context.gameState.currentDamageAmount = amount
-            context.gameState.damageSource = source
 
             val actualDamage = minOf(amount, originalHealth)
             context.gameState.damageDone += actualDamage
@@ -277,15 +275,13 @@ class GameManager(
     private fun processPendingDamageRequests() {
         while (context.gameState.pendingDamageRequests.isNotEmpty()) {
             val request = context.gameState.pendingDamageRequests.removeAt(0)
-            damageMonster(request.roomIndex, request.amount, request.source)
+            damageMonster(request.roomIndex, request.amount)
         }
     }
 
-    // The weapon in handSlot hits the monster at roomIndex. Both lose the other's value:
-    // - weapon stronger: the monster is defeated and the weapon loses the monster's value
-    // - monster stronger: the weapon is used up and the monster stays in the room, weakened
-    // - equal: both are gone
-    // Anything that reaches 0 disappears. A defeated monster counts toward clearing the room.
+    // The weapon in handSlot hits the monster at roomIndex once, then it's gone (weapons are
+    // single-use). The hit goes through damageMonster, so relics that react to attacks or to
+    // defeated monsters still run. A defeated monster counts toward clearing the room.
     // Returns false (and changes nothing) if the attack is not allowed.
     fun attack(handSlot: HandSlot, roomIndex: Int): Boolean {
         if (!canAttack(handSlot, roomIndex)) return false
@@ -297,19 +293,19 @@ class GameManager(
         context.gameState.currentAttackDamage = weapon.value
         context.gameState.currentMonsterHealth = monster.value
 
-        // Helpful Robot can modify the attack damage.
+        // Relics listening to ON_ATTACK can change the damage before it lands.
         relicManager.trigger(RelicTrigger.ON_ATTACK, context)
 
         val attackDamage = context.gameState.currentAttackDamage
         val originalMonsterHealth = monster.value
 
-        // Weapon durability still uses the monster's original health.
-        context.player.setCardIn(handSlot, weapon.weakenedBy(originalMonsterHealth))
+        // Weapons are single-use: the weapon is gone after the attack.
+        context.player.setCardIn(handSlot, null)
 
         context.gameState.currentOverkillDamage =
             (attackDamage - originalMonsterHealth).coerceAtLeast(0)
 
-        damageMonster(roomIndex, attackDamage, DamageSource.PLAYER_ATTACK)
+        damageMonster(roomIndex, attackDamage)
 
         context.gameState.currentAttackDamage = 0
         context.gameState.currentMonsterHealth = 0
