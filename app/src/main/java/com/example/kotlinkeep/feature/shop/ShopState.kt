@@ -57,6 +57,18 @@ class ShopState(
     fun canAfford(item: ShopItem): Boolean = gold >= item.price
 
     /**
+     * Adds gold the player earned in a run (see GameManager.endGame) to this account, and saves
+     * it on the device like a purchase does.
+     */
+    fun earnGold(amount: Int) {
+        if (amount <= 0) return
+
+        gold += amount
+        user.gold = gold
+        storage?.saveGold(gold)
+    }
+
+    /**
      * Attempts to buy [item] for the signed-in account.
      *
      * The relic is only handed over when it is not already owned and the account has enough
