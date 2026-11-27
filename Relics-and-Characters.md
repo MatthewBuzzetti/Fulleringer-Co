@@ -6,7 +6,7 @@
 |---|---|---|
 |Helpful Robot|If a monster has 1 HP after an attack, it is destroyed.|$600|
 
-Each user's `relicOwnership` list follows the relic table's order; `true` means the user owns that relic.
+Each user's `relics` list in their Firestore document holds the relics they own (by display name; shop ids are accepted too).
 
 ## Characters
 

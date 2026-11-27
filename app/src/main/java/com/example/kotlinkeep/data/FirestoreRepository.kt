@@ -3,6 +3,7 @@ package com.example.kotlinkeep.data
 import com.example.kotlinkeep.core.model.ShopItem
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
@@ -36,17 +37,12 @@ class FirestoreRepository(
         val rawRelics = get("relics") as? List<*>
         val relicsVal = rawRelics?.map { it.toString() } ?: emptyList()
 
-        // Parse relicOwnership list
-        val rawOwnership = get("relicOwnership") as? List<*>
-        val relicOwnershipVal = rawOwnership?.mapNotNull { it as? Boolean } ?: listOf(false)
-
         return User(
             username = usernameVal,
             password = passwordVal,
             displayName = displayNameVal,
             imageUrl = imageUrlVal,
             gold = goldVal,
-            relicOwnership = relicOwnershipVal,
             relics = relicsVal
         )
     }
@@ -108,19 +104,11 @@ class FirestoreRepository(
     /**
      * Updates the list of owned relics for a specific user.
      */
-    suspend fun updateUserRelics(
-        username: String,
-        relics: List<String>,
-        relicOwnership: List<Boolean>? = null
-    ): Boolean {
+    suspend fun updateUserRelics(username: String, relics: List<String>): Boolean {
         return try {
             val docId = username.trim().lowercase()
             if (docId.isEmpty()) return false
-            val updates = mutableMapOf<String, Any>("relics" to relics)
-            if (relicOwnership != null) {
-                updates["relicOwnership"] = relicOwnership
-            }
-            usersCollection.document(docId).update(updates).await()
+            usersCollection.document(docId).update("relics", relics).await()
             true
         } catch (e: Exception) {
             false
@@ -134,15 +122,21 @@ class FirestoreRepository(
      * and it never drops data the [User] model does not carry (for example fields written by
      * other clients of the same collection).
      *
+     * The retired `relicOwnership` list (which drifted out of sync with `relics`) is deleted on
+     * the way, so documents written by older builds end up consistent.
+     *
      * @return true if the wallet was saved.
      */
     suspend fun updateUserWallet(username: String, gold: Int, relics: List<String>): Boolean {
         return try {
             val docId = username.trim().lowercase()
             if (docId.isEmpty()) return false
-            usersCollection.document(docId)
-                .set(mapOf("gold" to gold, "relics" to relics), SetOptions.merge())
-                .await()
+            val wallet = mapOf(
+                "gold" to gold,
+                "relics" to relics,
+                "relicOwnership" to FieldValue.delete()
+            )
+            usersCollection.document(docId).set(wallet, SetOptions.merge()).await()
             true
         } catch (e: Exception) {
             false
