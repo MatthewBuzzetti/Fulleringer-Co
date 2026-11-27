@@ -22,9 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.kotlinkeep.data.ShopStorage
 import com.example.kotlinkeep.data.User
 import com.example.kotlinkeep.feature.about.AboutUsScreen
@@ -42,17 +44,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = "home") {
-        composable("home") { HomeTabs(navController, username, onSignOut) }
-        composable("gameplay") { MainGameplayScreen() }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
-@Composable
-private fun HomeTabs(navController: NavController, username: String, onSignOut: () -> Unit) {
-    val pagerState = rememberPagerState(initialPage = 2) { 5 }
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current.applicationContext
 
     val userProvider = LocalUserProvider.current
@@ -64,9 +55,57 @@ private fun HomeTabs(navController: NavController, username: String, onSignOut: 
             ?: User(username = username, displayName = username)
     }
 
+    // The player's wallet lives here (above both the home tabs and the gameplay screen) so the
+    // shop and the adventure screen read it, and a finished run can pay gold into it.
     val shopState = remember(user) {
         user?.let { ShopState(user = it, storage = ShopStorage(context, it.username)) }
     }
+
+    CompositionLocalProvider(LocalShopState provides shopState) {
+        NavHost(navController = navController, startDestination = "home") {
+            composable("home") { HomeTabs(navController, onSignOut) }
+            composable(
+                route = "$GAMEPLAY_ROUTE?$RELICS_ARG={$RELICS_ARG}",
+                arguments = listOf(
+                    navArgument(RELICS_ARG) {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+            ) { entry ->
+                MainGameplayScreen(
+                    relicIds = parseRelicIds(entry.arguments?.getString(RELICS_ARG).orEmpty()),
+                    // the gold a finished run earned goes straight into the player's wallet
+                    onGoldEarned = { gold -> shopState?.earnGold(gold) },
+                    // after a run, go back to the adventure screen to pick relics again
+                    onRunOver = { navController.popBackStack() }
+                )
+            }
+        }
+    }
+}
+
+private const val GAMEPLAY_ROUTE = "gameplay"
+private const val RELICS_ARG = "relics"
+
+/**
+ * Route that starts a run with the relics picked on the adventure screen.
+ * Each slot is written in order, empty slots as nothing, e.g. "gameplay?relics=lucky_coin,,smoke_bomb".
+ * Relic ids are plain snake_case words, so they're safe to put in the route as they are.
+ */
+fun gameplayRoute(relicIds: List<String?>): String =
+    "$GAMEPLAY_ROUTE?$RELICS_ARG=" + relicIds.joinToString(",") { it.orEmpty() }
+
+/** Reads the relic slots back out of the route (blank = empty slot). */
+private fun parseRelicIds(value: String): List<String?> =
+    if (value.isEmpty()) emptyList() else value.split(",").map { it.ifBlank { null } }
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeTabs(navController: NavController, onSignOut: () -> Unit) {
+    val pagerState = rememberPagerState(initialPage = 2) { 5 }
+    val scope = rememberCoroutineScope()
+    val shopState = LocalShopState.current // provided by MainNavigation
 
     val pageNames = listOf(
         "Shop",
@@ -103,19 +142,17 @@ private fun HomeTabs(navController: NavController, username: String, onSignOut: 
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            CompositionLocalProvider(LocalShopState provides shopState) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.weight(1f)
-                ) { page ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f)
+            ) { page ->
 
-                    when (page) {
-                        0 -> shopState?.let { ShopScreen(shop = it) }
-                        1 -> HowToPlayScreen()
-                        2 -> AdventureScreen(navController)
-                        3 -> AboutUsScreen()
-                        4 -> SettingsScreen(onSignOut = onSignOut)
-                    }
+                when (page) {
+                    0 -> shopState?.let { ShopScreen(shop = it) }
+                    1 -> HowToPlayScreen()
+                    2 -> AdventureScreen(navController)
+                    3 -> AboutUsScreen()
+                    4 -> SettingsScreen(onSignOut = onSignOut)
                 }
             }
         }
