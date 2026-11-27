@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.emptyactivity.feature.gameplay.models.GameManager
@@ -35,12 +36,14 @@ import com.example.kotlinkeep.core.ui.HeartRed
  * @param deckCount cards left in the deck, shown under the pile
  * @param canMulligan whether the mulligan button is enabled
  * @param onMulligan called when the mulligan button is pressed
+ * @param topPadding space above the deck, which pushes the whole screen down from the status bar
  */
 @Composable
 internal fun TopSection(
     deckCount: Int,
     canMulligan: Boolean = false,
-    onMulligan: () -> Unit = {}
+    onMulligan: () -> Unit = {},
+    topPadding: Dp = 12.dp
 ) {
     // Only as tall as its content (it used to be a fixed 280dp with the deck pushed 100dp down,
     // which left no room for the hero area on shorter phones). The deck and the mulligan button
@@ -48,9 +51,7 @@ internal fun TopSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // pushes the whole screen down a little from the status bar (the hero area below
-            // shrinks to fit on short phones, so this doesn't bring back the overlap)
-            .padding(top = 64.dp),
+            .padding(top = topPadding),
         verticalAlignment = Alignment.Bottom
     ) {
         // Deck is called here (might put relic locks on it)

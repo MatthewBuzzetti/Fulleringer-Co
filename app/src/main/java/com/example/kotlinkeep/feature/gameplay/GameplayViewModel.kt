@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.feature.gameplay
 
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,7 +10,9 @@ import com.example.emptyactivity.feature.gameplay.models.GameManager
 import com.example.emptyactivity.feature.gameplay.models.HandSlot
 import com.example.emptyactivity.feature.gameplay.models.PlayTarget
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.core.model.SlotId
+import com.example.kotlinkeep.data.FakeShopRelics
 
 /**
  * A read-only snapshot of the run that the gameplay screen draws from.
@@ -32,7 +35,8 @@ data class GameUiState(
     val enemiesKilled: Int,
     val isGameOver: Boolean,
     val isVictory: Boolean,
-    val canMulligan: Boolean = false
+    val canMulligan: Boolean = false,
+    val goldEarned: Int = 0
 )
 
 /** Copies the current game data into a [GameUiState]. */
@@ -49,7 +53,8 @@ fun GameManager.toUiState(): GameUiState {
         enemiesKilled = context.gameState.enemiesKilled,
         isGameOver = context.gameState.isGameOver,
         isVictory = context.gameState.isVictory,
-        canMulligan = canMulligan()
+        canMulligan = canMulligan(),
+        goldEarned = context.gameState.goldEarned
     )
 }
 
@@ -69,17 +74,55 @@ fun SlotId.toHandSlot(): HandSlot? = when (this) {
 }
 
 /**
+ * What a relic slot above the dungeon row shows.
+ *
+ * @property description what the relic does, or null while it has no gameplay effect yet
+ */
+data class RelicSlotUi(
+    val name: String,
+    @DrawableRes val imageRes: Int,
+    val description: String? = null
+)
+
+/**
+ * The 3 relic slots for the relic ids picked on the adventure screen (null = empty slot).
+ * Artwork and name come from the shop catalogue; the description comes from the gameplay
+ * relic with the same id, when there is one.
+ */
+fun relicSlotsFor(relicIds: List<String?>): List<RelicSlotUi?> =
+    List(RELIC_SLOTS) { index ->
+        val id = relicIds.getOrNull(index) ?: return@List null
+        val item = FakeShopRelics.items.firstOrNull { it.id == id }
+        val relic = RelicRegistry.find(id)
+        when {
+            item != null -> RelicSlotUi(item.name, item.imageRes, relic?.description)
+            relic != null -> RelicSlotUi(relic.name, FakeShopRelics.artForId(id), relic.description)
+            else -> null
+        }
+    }
+
+/** How many relics the player can take into a run. */
+const val RELIC_SLOTS = 3
+
+/**
  * Holds the [GameManager] for one run and exposes its state as Compose state, so the screen
  * redraws after every move. All game rules live in GameManager; this class only forwards
  * the UI's actions and publishes a fresh [GameUiState] afterwards.
  *
+ * @param relicIds the relics picked on the adventure screen, one per slot (null = empty slot)
  * @param newGame creates (and does not start) a game; swapped out in tests
  */
 class GameplayViewModel(
-    private val newGame: () -> GameManager = { GameFactory.createGame() }
+    relicIds: List<String?> = emptyList(),
+    private val newGame: () -> GameManager = {
+        GameFactory.createGame(relics = RelicRegistry.findAll(relicIds))
+    }
 ) : ViewModel() {
 
-    private var game: GameManager = startNewGame()
+    /** The 3 relic slots shown above the dungeon row (they don't change during a run). */
+    val relicSlots: List<RelicSlotUi?> = relicSlotsFor(relicIds)
+
+    private val game: GameManager = newGame().also { it.startGame() }
 
     var uiState by mutableStateOf(game.toUiState())
         private set
@@ -117,11 +160,15 @@ class GameplayViewModel(
         if (game.mulligan()) uiState = game.toUiState()
     }
 
-    /** Throws away the current run and starts a new one. */
-    fun restart() {
-        game = startNewGame()
-        uiState = game.toUiState()
-    }
+    private var goldCollected = false
 
-    private fun startNewGame(): GameManager = newGame().also { it.startGame() }
+    /**
+     * The gold this run earned, handed out only once (so it isn't paid twice if the screen is
+     * recreated, e.g. on rotation). Returns 0 while the run isn't over or once it was collected.
+     */
+    fun collectGold(): Int {
+        if (!uiState.isGameOver || goldCollected) return 0
+        goldCollected = true
+        return uiState.goldEarned
+    }
 }

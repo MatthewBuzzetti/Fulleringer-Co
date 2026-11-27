@@ -26,6 +26,7 @@ import androidx.navigation.NavController
 import com.example.kotlinkeep.core.model.ShopItem
 import com.example.kotlinkeep.core.ui.TextMuted
 import com.example.kotlinkeep.core.ui.TextWhite
+import com.example.kotlinkeep.feature.navigation.gameplayRoute
 import com.example.kotlinkeep.feature.shop.LocalShopState
 
 /**
@@ -115,7 +116,8 @@ fun AdventureScreen(
 
             Button(
                 onClick = {
-                    navController.navigate("gameplay")
+                    // the picked relics go with the run (shown above the dungeon row in game)
+                    navController.navigate(gameplayRoute(selectedIds))
                 },
                 modifier = Modifier
                     .fillMaxWidth()
