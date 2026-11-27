@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kotlinkeep.core.ui.DarkBackground
@@ -41,6 +42,7 @@ import com.example.kotlinkeep.feature.shop.PurchaseResult
  * Stateless card composable rendering full details, the player's gold and the purchase action.
  *
  * @param name Display title of the item.
+ * @param description What the item does, shown under the name (empty hides the line).
  * @param price Gold cost of the item.
  * @param imageRes Drawable resource with the item's artwork.
  * @param gold Gold the player currently owns.
@@ -51,6 +53,7 @@ import com.example.kotlinkeep.feature.shop.PurchaseResult
 @Composable
 fun ItemDetailCard(
     name: String,
+    description: String,
     price: Int,
     @DrawableRes imageRes: Int,
     gold: Int,
@@ -92,6 +95,17 @@ fun ItemDetailCard(
                 fontFamily = FontFamily.Serif,
                 color = TextWhite
             )
+
+            if (description.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = description,
+                    fontSize = 14.sp,
+                    color = TextMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.kotlinkeep.core.model.ShopItem
-import com.example.kotlinkeep.data.FakeShopRelics
 import com.example.kotlinkeep.data.FirestoreRepository
 import com.example.kotlinkeep.data.ShopStorage
 import com.example.kotlinkeep.data.User
@@ -66,7 +65,7 @@ sealed interface AccountSource {
 class ShopState(
     private val account: AccountSource,
     private val storage: ShopStorage? = null,
-    val items: List<ShopItem> = FakeShopRelics.items,
+    val items: List<ShopItem> = ShopCatalog.items,
     private val repository: FirestoreRepository? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) {
