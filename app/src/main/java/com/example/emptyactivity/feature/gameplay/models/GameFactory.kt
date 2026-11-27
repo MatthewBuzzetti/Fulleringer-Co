@@ -58,10 +58,8 @@ object GameFactory {
         )
     }
 
-    // TODO: replace with the dungeon's cards from the database (Dungeon_Card) once it exists.
-    // 16 monsters, 8 weapons, 6 shields and 6 potions (36 cards).
-    // Balanced with a simulation of the game rules: the old deck (20 monsters up to 12, 131 total
-    // damage) could not be won; this one is won in about half of the runs by a simple strategy.
+    // 16 monsters, 6 weapons, 5 shields and 5 potions (32 cards).
+    // Tuned spawn rates to prevent item clogging and hard stuck situations.
     fun createStartingDeck(): List<Card> {
         val monsters = listOf(
             "Rat" to 2,
@@ -79,12 +77,10 @@ object GameFactory {
             "Axe" to 4,
             "Sword" to 5,
             "Mace" to 6,
-            "Halberd" to 7,
-            "Spear" to 8,
-            "Greatsword" to 9
+            "Halberd" to 7
         )
-        val shields = listOf("Buckler" to 2, "Targe" to 3, "Heater" to 4, "Kite" to 5, "Pavise" to 6, "Aegis" to 7)
-        val potions = listOf("Tonic" to 2, "Draught" to 3, "Potion" to 4, "Elixir" to 5, "Brew" to 6, "Panacea" to 7)
+        val shields = listOf("Buckler" to 2, "Targe" to 3, "Heater" to 4, "Kite" to 5, "Pavise" to 6)
+        val potions = listOf("Tonic" to 2, "Draught" to 3, "Potion" to 4, "Elixir" to 5, "Brew" to 6)
 
         val deck = mutableListOf<Card>()
         for ((name, value) in monsters) {

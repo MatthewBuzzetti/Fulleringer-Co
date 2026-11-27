@@ -121,6 +121,72 @@ class UserProvider {
     }
 
     /**
+     * Updates the user's display name across Firebase Auth (if available) and Firestore.
+     */
+    suspend fun updateDisplayName(username: String, newDisplayName: String): Result<Unit> {
+        val trimmed = newDisplayName.trim()
+        if (trimmed.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Display name cannot be empty"))
+        }
+
+        var authError: Throwable? = null
+        if (authRepository.currentUser != null) {
+            val authResult = authRepository.updateProfile(displayName = trimmed)
+            if (authResult.isFailure) {
+                authError = authResult.exceptionOrNull()
+            }
+        }
+
+        val firestoreSuccess = firestoreRepository.updateDisplayName(username, trimmed)
+        return if (authError != null && !firestoreSuccess) {
+            Result.failure(authError)
+        } else {
+            Result.success(Unit)
+        }
+    }
+
+    /**
+     * Updates the user's password across Firebase Auth (if available) and Firestore.
+     */
+    suspend fun updatePassword(username: String, newPassword: String): Result<Unit> {
+        val trimmed = newPassword.trim()
+        if (trimmed.length < 6) {
+            return Result.failure(IllegalArgumentException("Password must be at least 6 characters"))
+        }
+
+        if (authRepository.currentUser != null) {
+            val authResult = authRepository.updatePassword(trimmed)
+            if (authResult.isFailure) {
+                return Result.failure(authResult.exceptionOrNull() ?: Exception("Failed to update password"))
+            }
+        }
+
+        firestoreRepository.updateUserPassword(username, trimmed)
+        return Result.success(Unit)
+    }
+
+    /**
+     * Updates the user's profile picture URL across Firebase Auth (if available) and Firestore.
+     */
+    suspend fun updateProfilePicture(username: String, imageUrl: String): Result<Unit> {
+        val trimmed = imageUrl.trim()
+        var authError: Throwable? = null
+        if (authRepository.currentUser != null) {
+            val authResult = authRepository.updateProfile(photoUrl = trimmed)
+            if (authResult.isFailure) {
+                authError = authResult.exceptionOrNull()
+            }
+        }
+
+        val firestoreSuccess = firestoreRepository.updateImageUrl(username, trimmed)
+        return if (authError != null && !firestoreSuccess) {
+            Result.failure(authError)
+        } else {
+            Result.success(Unit)
+        }
+    }
+
+    /**
      * Signs out the user from Firebase Auth.
      */
     fun signOut() {
