@@ -50,6 +50,7 @@ fun ItemDetailScreen(
         ) {
             ItemDetailCard(
                 name = item.name,
+                description = item.description,
                 price = item.price,
                 imageRes = item.imageRes,
                 gold = gold,

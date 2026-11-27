@@ -12,7 +12,6 @@ import com.example.emptyactivity.feature.gameplay.models.PlayTarget
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.core.model.SlotId
-import com.example.kotlinkeep.data.FakeShopRelics
 
 /**
  * A read-only snapshot of the run that the gameplay screen draws from.
@@ -86,19 +85,13 @@ data class RelicSlotUi(
 
 /**
  * The 3 relic slots for the relic ids picked on the adventure screen (null = empty slot).
- * Artwork and name come from the shop catalogue; the description comes from the gameplay
- * relic with the same id, when there is one.
+ * Name, artwork and description all come from the gameplay relic in [RelicRegistry], so an id
+ * without a registered relic (an old save, for example) shows as an empty slot.
  */
 fun relicSlotsFor(relicIds: List<String?>): List<RelicSlotUi?> =
     List(RELIC_SLOTS) { index ->
-        val id = relicIds.getOrNull(index) ?: return@List null
-        val item = FakeShopRelics.items.firstOrNull { it.id == id }
-        val relic = RelicRegistry.find(id)
-        when {
-            item != null -> RelicSlotUi(item.name, item.imageRes, relic?.description)
-            relic != null -> RelicSlotUi(relic.name, FakeShopRelics.artForId(id), relic.description)
-            else -> null
-        }
+        val relic = relicIds.getOrNull(index)?.let(RelicRegistry::find) ?: return@List null
+        RelicSlotUi(relic.name, relic.imageRes, relic.description)
     }
 
 /** How many relics the player can take into a run. */

@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateListOf
  * @property displayName the display name of the user.
  * @property imageUrl the URL of the user's profile image.
  * @property gold the gold this account has left to spend in the shop.
- * @property relicOwnership whether the user owns each relic, in the same order as the relic list.
  * @property relics ids of the shop relics this account has bought.
  */
 data class User(
@@ -21,7 +20,6 @@ data class User(
     val displayName: String = "",
     val imageUrl: String = "",
     var gold: Int = DEFAULT_GOLD,
-    val relicOwnership: List<Boolean> = listOf(false),
     var relics: List<String> = emptyList()
 ) {
     companion object {
@@ -36,9 +34,9 @@ data class User(
  */
 object FakeUserDatabase {
     private val users = mutableStateListOf(
-        User("Alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", gold = 100, relicOwnership = listOf(false)),
-        User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob", gold = 50, relicOwnership = listOf(false)),
-        User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", gold = 500, relicOwnership = listOf(false))
+        User("Alice", "password123", "Alice Smith", "https://i.pravatar.cc/150?u=alice", gold = 100),
+        User("bob", "secret456", "Bob Jones", "https://i.pravatar.cc/150?u=bob", gold = 50),
+        User("admin", "admin123", "System Administrator", "https://i.pravatar.cc/150?u=admin", gold = 500)
     )
 
     fun getAllUsers(): List<User> = users.toList()

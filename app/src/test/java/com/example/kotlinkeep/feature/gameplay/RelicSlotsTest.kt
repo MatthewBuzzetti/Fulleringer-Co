@@ -1,22 +1,23 @@
 package com.example.kotlinkeep.feature.gameplay
 
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
-import com.example.kotlinkeep.data.FakeShopRelics
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicTrigger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RelicSlotsTest {
 
+    private val healingRelic = RelicRegistry.find("healing_relic")!!
+
     @Test
     fun alwaysThreeSlotsKeepingTheAdventureScreenOrder() {
-        val slots = relicSlotsFor(listOf("lucky_coin", null, "smoke_bomb"))
+        val slots = relicSlotsFor(listOf("healing_relic", null))
 
         assertEquals(RELIC_SLOTS, slots.size)
-        assertEquals("Lucky Coin", slots[0]?.name)
+        assertEquals(healingRelic.name, slots[0]?.name)
         assertNull(slots[1])
-        assertEquals("Smoke Bomb", slots[2]?.name)
-        assertEquals(FakeShopRelics.artForId("smoke_bomb"), slots[2]?.imageRes)
+        assertNull(slots[2])
     }
 
     @Test
@@ -34,18 +35,25 @@ class RelicSlotsTest {
     }
 
     @Test
-    fun shopRelicsWithoutAnEffectHaveNoDescription() {
-        assertNull(relicSlotsFor(listOf("lucky_coin"))[0]?.description)
+    fun relicSlotsUseTheRelicArtworkAndDescription() {
+        val slots = relicSlotsFor(listOf("healing_relic"))
+
+        assertEquals(healingRelic.imageRes, slots[0]?.imageRes)
+        assertEquals(healingRelic.description, slots[0]?.description)
     }
 
     @Test
-    fun relicsWithAGameplayEffectAreHookedUpAndDescribed() {
-        val slots = relicSlotsFor(listOf("healing_relic"))
-
-        assertEquals(RelicRegistry.find("healing_relic")?.description, slots[0]?.description)
+    fun onlyRegisteredRelicsHaveAGameplayEffect() {
         assertEquals(
             listOf("healing_relic"),
-            RelicRegistry.findAll(listOf(null, "healing_relic", "lucky_coin")).map { it.id }
+            RelicRegistry.findAll(listOf(null, "healing_relic", "not_a_relic")).map { it.id }
         )
+    }
+
+    @Test
+    fun everyTriggerHasARelicToTestIt() {
+        val triggersWithARelic = RelicRegistry.allRelics.map { it.trigger }.toSet()
+
+        assertEquals(RelicTrigger.entries.toSet(), triggersWithARelic)
     }
 }

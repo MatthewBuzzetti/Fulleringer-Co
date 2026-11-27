@@ -32,9 +32,12 @@ class GameManager(
     // -------------------------
 
     // Starts the game and sets up the initial state.
+    // ON_DUNGEON_ENTER fires once as the run opens, then ON_GAME_START, then the first room is
+    // drawn (which starts the first turn).
     fun startGame() {
-        drawRoomCards()
+        relicManager.trigger(RelicTrigger.ON_DUNGEON_ENTER, context)
         relicManager.trigger(RelicTrigger.ON_GAME_START, context)
+        drawRoomCards()
     }
 
     // Ends the game. victory is true when the player got through the whole deck.
@@ -69,6 +72,8 @@ class GameManager(
         }
         if (drewCard) {
             relicManager.trigger(RelicTrigger.ON_ROOM_FILLED, context)
+            // a full row is one turn: the hero plays it out and advanceRoom ends the turn
+            relicManager.trigger(RelicTrigger.ON_TURN_START, context)
         }
     }
 
@@ -92,6 +97,9 @@ class GameManager(
         if (!canMulligan()) return false
 
         takeDamage(MULLIGAN_HP_COST)
+
+        // the row is thrown away, so its turn ends here and the refill starts the next one
+        relicManager.trigger(RelicTrigger.ON_TURN_END, context)
 
         val leftovers = context.room.cards.filterNotNull()
         clearRoom()
@@ -284,6 +292,7 @@ class GameManager(
         context.gameState.usedMulliganThisRoom = false
         context.gameState.enteredRoom = false
         relicManager.trigger(RelicTrigger.ON_ROOM_CLEARED, context)
+        relicManager.trigger(RelicTrigger.ON_TURN_END, context)
 
         if (deckEmpty && room.isEmpty()) {
             endGame(victory = true)

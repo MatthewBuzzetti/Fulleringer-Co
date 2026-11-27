@@ -17,6 +17,7 @@ class ShopStorage(context: Context, username: String) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val goldKey = keyFor(KEY_GOLD, username)
     private val ownedIdsKey = keyFor(KEY_OWNED_IDS, username)
+    private val pendingSyncKey = keyFor(KEY_PENDING_SYNC, username)
 
     /** Reads the saved gold for this account, or null if nothing was saved yet. */
     fun loadGold(): Int? = if (prefs.contains(goldKey)) prefs.getInt(goldKey, 0) else null
@@ -35,10 +36,22 @@ class ShopStorage(context: Context, username: String) {
         prefs.edit().putStringSet(ownedIdsKey, ownedItemIds.toSet()).apply()
     }
 
+    /**
+     * True when the saved wallet has changes the database has not accepted yet, so the next
+     * launch must push them before trusting the database values.
+     */
+    fun loadPendingSync(): Boolean = prefs.getBoolean(pendingSyncKey, false)
+
+    /** Records whether this account's saved wallet still has changes waiting for the database. */
+    fun savePendingSync(pending: Boolean) {
+        prefs.edit().putBoolean(pendingSyncKey, pending).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "shop_prefs"
         const val KEY_GOLD = "gold"
         const val KEY_OWNED_IDS = "owned_relic_ids"
+        const val KEY_PENDING_SYNC = "pending_sync"
 
         fun keyFor(field: String, username: String): String = "${field}_${username.trim().lowercase()}"
     }
