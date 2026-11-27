@@ -3,24 +3,41 @@ package com.example.emptyactivity.feature.gameplay.models.relics
 import com.example.emptyactivity.feature.gameplay.models.GameContext
 
 class RelicManager {
-    // TODO: Implement a max amount of relics.
-    // Stores relics grouped by their trigger. Using a Map (Dict) so we can access relics by trigger instead of looping through list of all relics.
-    private val activeRelics = mutableMapOf<RelicTrigger, MutableList<Relic>>()
 
-    // Adds a relic to the relic manager.
+    private val activeRelics = mutableMapOf<RelicTrigger, MutableList<Relic>>()
+    private val remainingUses = mutableMapOf<String, Int>()
+
     fun addRelic(relic: Relic) {
-        activeRelics.getOrPut(relic.trigger) {
-            mutableListOf()
-        }.add(relic)
+        // Don't add relics with no available uses.
+        if (relic.maxUses != null && relic.maxUses <= 0) return
+
+        activeRelics.getOrPut(relic.trigger) { mutableListOf() }.add(relic)
+
+        if (relic.maxUses != null) {
+            remainingUses[relic.id] = relic.maxUses
+        }
     }
 
-    // Calls every relic associated with the specified trigger.
-    fun trigger(
-        trigger: RelicTrigger,
-        context: GameContext
-    ) {
-        activeRelics[trigger]?.forEach { relic ->
+    fun trigger(trigger: RelicTrigger, context: GameContext) {
+        // Use a copy so removing relics doesn't interfere with iteration.
+        val relics = activeRelics[trigger]?.toList() ?: return
+
+        for (relic in relics) {
+            // Skip relics that have already been removed.
+            if (relic !in (activeRelics[trigger] ?: continue)) continue
+
             relic.effect.invoke(context)
+
+            // Unlimited-use relics don't need tracking.
+            if (relic.maxUses == null) continue
+
+            val usesLeft = (remainingUses[relic.id] ?: relic.maxUses) - 1
+            remainingUses[relic.id] = usesLeft
+
+            if (usesLeft <= 0) {
+                activeRelics[trigger]?.remove(relic)
+                remainingUses.remove(relic.id)
+            }
         }
     }
 }

@@ -12,7 +12,8 @@ data class Player(
     val maxHealth: Int,
     var leftHand: Card? = null,
     var rightHand: Card? = null,
-    var backpack: Card? = null
+    var backpack: Card? = null,
+    var maxOverheal: Int = 0
 ) {
     // function to take damage by amount passed
     fun takeDamage(amount: Int) {
@@ -23,7 +24,9 @@ data class Player(
     // function to heal player by amount passed
     fun heal(amount: Int) {
         health += amount
-        if (health > maxHealth) health = maxHealth
+        if (health > maxHealth + maxOverheal) {
+            health = maxHealth + maxOverheal
+        }
     }
 
     // returns the card held in the given hand slot, or null if it's empty
