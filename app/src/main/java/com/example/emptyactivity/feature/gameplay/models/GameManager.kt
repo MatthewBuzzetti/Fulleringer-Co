@@ -63,13 +63,14 @@ class GameManager(
         }
     }
 
-    // Checks whether the player may mulligan the room right now. It's allowed on any row (even a
-    // half-played one), but not twice in a row, not when the HP cost would kill the hero, and not
-    // when the deck is empty (the same cards would just come back).
+    // Checks whether the player may mulligan the room right now. Like a mulligan in Magic, it has
+    // to happen before committing: only on a freshly drawn full row, before any of its cards are
+    // played or attacked. Also not twice in a row, not when the HP cost would kill the hero, and
+    // not when the deck is empty (the same cards would just come back).
     fun canMulligan(): Boolean {
         val state = context.gameState
-        if (state.isGameOver || state.usedMulliganThisRoom) return false
-        if (context.room.isEmpty() || context.deck.isEmpty()) return false
+        if (state.isGameOver || state.usedMulliganThisRoom || state.enteredRoom) return false
+        if (!context.room.isFull() || context.deck.isEmpty()) return false
 
         return context.player.health > MULLIGAN_HP_COST
     }
@@ -134,6 +135,7 @@ class GameManager(
     fun playCard(roomIndex: Int, target: PlayTarget): Boolean {
         if (!canPlay(roomIndex, target)) return false
         val card = context.room.cards[roomIndex] ?: return false
+        context.gameState.enteredRoom = true // no mulligan once a card of the row is played
 
         // storing counts as moving a card out of the room, so it goes through here too
         if (target == PlayTarget.BACKPACK) {
@@ -208,6 +210,7 @@ class GameManager(
         if (!canAttack(handSlot, roomIndex)) return false
         val weapon = context.player.cardIn(handSlot) as? Weapon ?: return false
         val monster = context.room.cards[roomIndex] as? Monster ?: return false
+        context.gameState.enteredRoom = true // attacking the row also commits to the room
 
         context.player.setCardIn(handSlot, null) // used up
         context.gameState.damageDone += minOf(weapon.value, monster.value)
@@ -254,7 +257,9 @@ class GameManager(
         if (!roomDone) return
 
         clearSpentPotions()
-        context.gameState.usedMulliganThisRoom = false // a room was cleared, so the mulligan is back
+        // a room was cleared: the next row is fresh, so the mulligan is back
+        context.gameState.usedMulliganThisRoom = false
+        context.gameState.enteredRoom = false
         relicManager.trigger(RelicTrigger.ON_ROOM_CLEARED, context)
 
         if (deckEmpty && room.isEmpty()) {
