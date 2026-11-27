@@ -1,6 +1,5 @@
 package com.example.kotlinkeep.data
 
-import com.example.kotlinkeep.core.model.ShopItem
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -12,14 +11,15 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 /**
- * Repository for reading and writing User data and Relics to Cloud Firestore.
- * Flexible mapper methods are provided to seamlessly parse existing and new database documents.
+ * Repository for reading and writing user documents to Cloud Firestore.
+ *
+ * Relics themselves are not stored here: the relic catalogue lives in `RelicRegistry`, and a
+ * user document only holds the wallet (`gold` and the `relics` they own).
  */
 class FirestoreRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
     private val usersCollection: CollectionReference = db.collection("users")
-    private val relicsCollection: CollectionReference = db.collection("relics")
 
     // ============================================================================
     // HELPER MAPPERS FOR EXISTING & NEW DOCUMENTS
@@ -44,28 +44,6 @@ class FirestoreRepository(
             imageUrl = imageUrlVal,
             gold = goldVal,
             relics = relicsVal
-        )
-    }
-
-    /** Converts a Firestore document snapshot into a [ShopItem] object safely. */
-    private fun DocumentSnapshot.toShopItemSafe(): ShopItem {
-        val itemId = getString("id") ?: id
-        val itemName = getString("name") ?: ""
-
-        // Price can be stored as Integer, Long, or a String like "150 Gold" in Firestore
-        val rawPrice = get("price")
-        val priceVal = when (rawPrice) {
-            is Number -> rawPrice.toInt()
-            is String -> rawPrice.filter(Char::isDigit).toIntOrNull() ?: 0
-            else -> 0
-        }
-
-        // Artwork is bundled with the app, so it is resolved from the relic id.
-        return ShopItem(
-            id = itemId,
-            name = itemName,
-            price = priceVal,
-            imageRes = FakeShopRelics.artForId(itemId)
         )
     }
 
@@ -259,80 +237,6 @@ class FirestoreRepository(
             val docId = username.trim().lowercase()
             if (docId.isEmpty()) return false
             usersCollection.document(docId).delete().await()
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    // ============================================================================
-    // RELIC DATABASE OPERATIONS (Add, get, observe relics)
-    // ============================================================================
-
-    /**
-     * Adds a new relic (or shop item) to the relics database.
-     */
-    suspend fun addRelic(relic: ShopItem): Boolean {
-        return try {
-            val docId = if (relic.id.isNotBlank()) relic.id else relicsCollection.document().id
-            val relicWithId = relic.copy(id = docId)
-            relicsCollection.document(docId).set(relicWithId).await()
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    /**
-     * Fetches all relics from the database.
-     */
-    suspend fun getAllRelics(): List<ShopItem> {
-        return try {
-            val snapshot = relicsCollection.get().await()
-            snapshot.documents.map { it.toShopItemSafe() }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    /**
-     * Real-time [Flow] observing the list of relics in the database.
-     */
-    fun observeRelics(): Flow<List<ShopItem>> = callbackFlow {
-        val listener = relicsCollection.addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                close(error)
-                return@addSnapshotListener
-            }
-            val relicList = snapshot?.documents?.map { it.toShopItemSafe() } ?: emptyList()
-            trySend(relicList)
-        }
-        awaitClose { listener.remove() }
-    }
-
-    /**
-     * Deletes a relic by ID from the relics database.
-     */
-    suspend fun deleteRelic(relicId: String): Boolean {
-        return try {
-            relicsCollection.document(relicId).delete().await()
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    /**
-     * Seeds initial default relics if the relics collection is empty.
-     */
-    suspend fun seedInitialRelics(items: List<ShopItem>): Boolean {
-        return try {
-            val existing = getAllRelics()
-            if (existing.isEmpty()) {
-                for (item in items) {
-                    addRelic(item)
-                }
-            }
             true
         } catch (e: Exception) {
             false

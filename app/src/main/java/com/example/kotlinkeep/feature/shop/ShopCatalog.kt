@@ -3,14 +3,13 @@ package com.example.kotlinkeep.feature.shop
 import com.example.emptyactivity.feature.gameplay.models.relics.Relic
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.core.model.ShopItem
-import com.example.kotlinkeep.data.FakeShopRelics
 
 /**
  * The relics the shop sells.
  *
- * Everything here comes from [RelicRegistry], so a relic registered with its gameplay effect
- * (trigger and lambda) is automatically buyable, owned, and usable in a run. Artwork is still
- * resolved from the bundled drawables by id, with the generic relic chest as the fallback.
+ * Everything here comes from [RelicRegistry]: a relic's name, description, artwork and price are
+ * defined once, next to its gameplay effect. Registering a relic is enough to make it buyable,
+ * ownable and usable in a run.
  */
 object ShopCatalog {
 
@@ -22,7 +21,7 @@ object ShopCatalog {
         id = relic.id,
         name = relic.name,
         price = relic.price,
-        imageRes = FakeShopRelics.artForId(relic.id),
+        imageRes = relic.imageRes,
         description = relic.description
     )
 }
