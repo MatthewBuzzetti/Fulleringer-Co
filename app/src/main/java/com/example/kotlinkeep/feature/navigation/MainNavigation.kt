@@ -34,10 +34,13 @@ import com.example.kotlinkeep.feature.adventure.AdventureScreen
 import com.example.kotlinkeep.feature.authentication.LocalUserProvider
 import com.example.kotlinkeep.feature.gameplay.MainGameplayScreen
 import com.example.kotlinkeep.feature.settings.SettingsScreen
+import com.example.kotlinkeep.feature.shop.AccountSource
 import com.example.kotlinkeep.feature.shop.LocalShopState
 import com.example.kotlinkeep.feature.shop.ShopScreen
 import com.example.kotlinkeep.feature.shop.ShopState
 import com.example.kotlinkeep.feature.tutorial.HowToPlayScreen
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -48,30 +51,46 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
 
     val userProvider = LocalUserProvider.current
-    var user by remember { mutableStateOf<User?>(null) }
-    // True once the account was read from Firestore. A failed read (offline) lets the shop fall
-    // back to the wallet saved on this device instead.
-    var loadedFromDatabase by remember { mutableStateOf(false) }
+    // The account handed to the shop: the one read from Firestore, or the offline fallback that
+    // lets the shop use the wallet saved on this device.
+    var account by remember { mutableStateOf<AccountSource?>(null) }
 
     // Fetch user details from Firestore
     LaunchedEffect(username) {
         val storedUser = userProvider.firestoreRepository.findUserResult(username)
-        loadedFromDatabase = storedUser.isSuccess
-        user = storedUser.getOrNull() ?: User(username = username, displayName = username)
+        val user = storedUser.getOrNull() ?: User(username = username, displayName = username)
+        account = if (storedUser.isSuccess) {
+            AccountSource.Database(user)
+        } else {
+            AccountSource.Offline(user)
+        }
     }
 
     // The player's wallet lives here (above both the home tabs and the gameplay screen) so the
     // shop and the adventure screen read it, and a finished run can pay gold into it.
-    val shopState = remember(user, loadedFromDatabase) {
-        user?.let {
+    val shopState = remember(account) {
+        account?.let {
             ShopState(
-                user = it,
-                storage = ShopStorage(context, it.username),
+                account = it,
+                storage = ShopStorage(context, it.user.username),
                 repository = userProvider.firestoreRepository,
-                scope = scope,
-                loadedFromDatabase = loadedFromDatabase
+                scope = scope
             )
         }
+    }
+
+    // Follow the account document while the app is open, so a session that started offline picks
+    // up the database wallet when the connection returns (and changes from other devices show
+    // up too). Unsynced changes stay in charge until their write lands.
+    LaunchedEffect(shopState) {
+        val shop = shopState ?: return@LaunchedEffect
+        userProvider.firestoreRepository.observeUser(username)
+            .catch {
+                // Keep the wallet already loaded; pending changes are pushed on their own.
+            }
+            .collectLatest { databaseAccount ->
+                if (databaseAccount != null) shop.applyDatabaseAccount(databaseAccount)
+            }
     }
 
     CompositionLocalProvider(LocalShopState provides shopState) {

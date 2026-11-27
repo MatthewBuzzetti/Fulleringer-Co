@@ -26,61 +26,64 @@ enum class PurchaseResult {
 }
 
 /**
+ * Where the shop's wallet comes from.
+ *
+ * The shop is given either the account read from Firestore or the fact that the read failed, so
+ * the database-first rule follows from constructing a [ShopState] instead of from a separate
+ * flag that a call site could forget.
+ */
+sealed interface AccountSource {
+    /** The account identity, plus the account's wallet when the database was read. */
+    val user: User
+
+    /** The account record read from Firestore, whose wallet is the source of truth. */
+    data class Database(override val user: User) : AccountSource
+
+    /** Firestore could not be read; [user] only supplies the account identity. */
+    data class Offline(override val user: User) : AccountSource
+}
+
+/**
  * Holds one signed-in account's gold and owned relics, and the shop purchase rule.
  *
- * The values start from the account's record in Firestore (falling back to what was saved on
- * this device) and every change is written back to both the database and the local save, so the
- * wallet and the bought relics follow the account rather than just this device.
+ * The wallet opens from the database when the account was read from Firestore, and from the
+ * device save when it was not. A change made while the database cannot be reached is marked as
+ * pending on the device and pushed again until it gets through, so the next database read never
+ * throws it away; once the write lands the database is the source of truth again.
  *
- * A change made while the database cannot be reached is marked as pending on the device and
- * pushed again until it gets through, so the next database read never throws it away. Once the
- * write lands the database is the source of truth again.
+ * The account can be re-applied while the screen is open (see [applyDatabaseAccount]), so a
+ * session that started offline switches to the database values when the connection returns.
  *
  * Relics in the database may be stored by id or by display name, so owned entries are turned
  * into shop item ids when this state is created.
  *
- * @param user The signed-in account that owns this wallet.
+ * @param account The account read from Firestore, or the offline fallback.
  * @param storage Local store for this account's wallet and relics; null keeps it in memory.
  * @param items The relics sold in the shop.
  * @param repository Firestore repository for the users collection; null keeps changes local.
  * @param scope Scope the database writes run on (the composition scope in the app).
  */
 class ShopState(
-    private val user: User,
+    private val account: AccountSource,
     private val storage: ShopStorage? = null,
     val items: List<ShopItem> = FakeShopRelics.items,
     private val repository: FirestoreRepository? = null,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-    /**
-     * True when [user] was successfully read from Firestore, which makes the database values the
-     * source of truth. When the read failed (offline), the wallet saved on this device is used
-     * as the fallback instead.
-     */
-    private val loadedFromDatabase: Boolean = false
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) {
+    private val user: User = account.user
+
     /** True while this device holds wallet changes the database has not accepted yet. */
     private var hasPendingSync = storage?.loadPendingSync() ?: false
 
     private var syncJob: Job? = null
 
-    var gold by mutableStateOf(
-        when {
-            // An unsynced wallet is newer than the database copy, so it is kept and pushed.
-            hasPendingSync -> storage?.loadGold() ?: user.gold
-            loadedFromDatabase -> user.gold
-            else -> storage?.loadGold() ?: user.gold
-        }
-    )
+    /** The wallet this shop opens with; resolved once, before any purchase. */
+    private val startingWallet: Wallet = resolveStartingWallet()
+
+    var gold by mutableStateOf(startingWallet.gold)
         private set
 
-    var ownedItemIds by mutableStateOf(
-        when {
-            // Unsynced purchases are kept, together with whatever the database already has.
-            hasPendingSync -> storage?.loadOwnedItemIds().orEmpty() + toItemIds(user.relics)
-            loadedFromDatabase -> toItemIds(user.relics)
-            else -> storage?.loadOwnedItemIds() ?: toItemIds(user.relics)
-        }
-    )
+    var ownedItemIds by mutableStateOf(startingWallet.relics)
         private set
 
     init {
@@ -147,6 +150,54 @@ class ShopState(
     }
 
     /**
+     * Takes the wallet from an account that was just read from Firestore, so a session that
+     * started offline switches to the database values once the connection returns.
+     *
+     * While this device still has unsynced changes they are kept and pushed instead of being
+     * overwritten by the older database copy; a relic the database already knows about is never
+     * dropped either way.
+     */
+    fun applyDatabaseAccount(databaseAccount: User) {
+        val databaseItemIds = toItemIds(databaseAccount.relics)
+
+        if (hasPendingSync) {
+            ownedItemIds = ownedItemIds + databaseItemIds
+        } else {
+            gold = databaseAccount.gold
+            ownedItemIds = databaseItemIds
+        }
+
+        user.gold = gold
+        user.relics = ownedItemIds.toList()
+        storage?.saveGold(gold)
+        storage?.saveOwnedItemIds(ownedItemIds)
+    }
+
+    /**
+     * Works out the wallet to open the shop with.
+     *
+     * The pending mark is part of this one decision rather than a second rule: an unsynced
+     * wallet is kept and pushed again, an account read from Firestore otherwise wins over the
+     * device save, and the device save is used only when the read failed.
+     */
+    private fun resolveStartingWallet(): Wallet {
+        val source = account
+        val savedGold = storage?.loadGold()
+        val savedItemIds = storage?.loadOwnedItemIds()
+        val databaseItemIds = toItemIds(source.user.relics)
+
+        return when {
+            // Unsynced purchases are kept, together with whatever the database already has.
+            hasPendingSync -> Wallet(
+                gold = savedGold ?: source.user.gold,
+                relics = savedItemIds.orEmpty() + databaseItemIds
+            )
+            source is AccountSource.Database -> Wallet(source.user.gold, databaseItemIds)
+            else -> Wallet(savedGold ?: source.user.gold, savedItemIds ?: databaseItemIds)
+        }
+    }
+
+    /**
      * Marks the wallet as changed on this device and starts writing it to Firestore.
      *
      * The pending mark is saved before the write starts, so a change outlives an unreachable
@@ -185,17 +236,14 @@ class ShopState(
     /**
      * Writes the current gold and owned relics to the signed-in user's document in Firestore.
      *
-     * The document is created when it does not exist yet (for example an account made outside
-     * the app), so a purchase is never silently dropped.
+     * Only the wallet fields are written (as a merge), so the write creates a missing account
+     * document without replacing it, and a failed sync can never strip account data this app
+     * does not model.
      *
      * @return true once the database holds this wallet.
      */
-    private suspend fun pushWallet(repository: FirestoreRepository): Boolean {
-        val savedUser = user.copy(gold = gold, relics = relicNames())
-        val updated = repository.updateUserGold(savedUser.username, savedUser.gold) &&
-            repository.updateUserRelics(savedUser.username, savedUser.relics)
-        return updated || repository.saveUser(savedUser)
-    }
+    private suspend fun pushWallet(repository: FirestoreRepository): Boolean =
+        repository.updateUserWallet(user.username, gold, relicNames())
 
     /**
      * The owned relics in the format the user documents use: display names, in shop order.
@@ -216,6 +264,9 @@ class ShopState(
                 }?.id ?: clean
             }
         }.toSet()
+
+    /** A resolved starting wallet. */
+    private data class Wallet(val gold: Int, val relics: Set<String>)
 
     private companion object {
         /** How long to wait before pushing pending changes again after a failed write. */

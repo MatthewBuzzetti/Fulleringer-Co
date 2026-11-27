@@ -4,6 +4,7 @@ import com.example.kotlinkeep.core.model.ShopItem
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -127,6 +128,28 @@ class FirestoreRepository(
     }
 
     /**
+     * Writes a user's wallet (gold and owned relics) without touching any other document field.
+     *
+     * The write is a merge, so it also creates the account document when it does not exist yet,
+     * and it never drops data the [User] model does not carry (for example fields written by
+     * other clients of the same collection).
+     *
+     * @return true if the wallet was saved.
+     */
+    suspend fun updateUserWallet(username: String, gold: Int, relics: List<String>): Boolean {
+        return try {
+            val docId = username.trim().lowercase()
+            if (docId.isEmpty()) return false
+            usersCollection.document(docId)
+                .set(mapOf("gold" to gold, "relics" to relics), SetOptions.merge())
+                .await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
      * Purchases a relic for a user by deducting gold and adding the relic to their owned list.
      *
      * @param username The username of the purchaser.
@@ -199,6 +222,9 @@ class FirestoreRepository(
                 close(error)
                 return@addSnapshotListener
             }
+            // A cache-only snapshot is not the database answering, so wait for the server copy
+            // instead of handing out values that may be older than what the app already has.
+            if (snapshot != null && snapshot.metadata.isFromCache) return@addSnapshotListener
             trySend(snapshot?.takeIf { it.exists() }?.toUserSafe())
         }
         awaitClose { listener.remove() }

@@ -9,7 +9,7 @@ class ShopStateGoldTest {
     @Test
     fun earnedGoldIsAddedToTheWalletAndTheAccount() {
         val user = User(username = "tester", gold = 40)
-        val shop = ShopState(user = user)
+        val shop = ShopState(account = AccountSource.Offline(user))
 
         shop.earnGold(125)
 
@@ -19,7 +19,7 @@ class ShopStateGoldTest {
 
     @Test
     fun earningNothingOrANegativeAmountChangesNothing() {
-        val shop = ShopState(user = User(username = "tester", gold = 40))
+        val shop = ShopState(account = AccountSource.Offline(User(username = "tester", gold = 40)))
 
         shop.earnGold(0)
         shop.earnGold(-10)
