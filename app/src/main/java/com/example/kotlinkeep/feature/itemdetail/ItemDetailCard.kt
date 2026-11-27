@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kotlinkeep.core.ui.DarkBackground
@@ -41,6 +42,7 @@ import com.example.kotlinkeep.feature.shop.PurchaseResult
  * Stateless card composable rendering full details, the player's gold and the purchase action.
  *
  * @param name Display title of the item.
+ * @param description What the item does, shown under the name (empty hides the line).
  * @param price Gold cost of the item.
  * @param imageRes Drawable resource with the item's artwork.
  * @param gold Gold the player currently owns.
@@ -51,6 +53,7 @@ import com.example.kotlinkeep.feature.shop.PurchaseResult
 @Composable
 fun ItemDetailCard(
     name: String,
+    description: String,
     price: Int,
     @DrawableRes imageRes: Int,
     gold: Int,
@@ -81,6 +84,20 @@ fun ItemDetailCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
+
+                if (owned) {
+                    Text(
+                        text = "OWNED",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = DarkBackground,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .background(EnchantedGold, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -92,6 +109,21 @@ fun ItemDetailCard(
                 fontFamily = FontFamily.Serif,
                 color = TextWhite
             )
+
+            if (description.isNotBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = description,
+                    fontSize = 14.sp,
+                    color = TextWhite.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(DarkBackground, RoundedCornerShape(14.dp))
+                        .border(1.dp, SketchBorderDark, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

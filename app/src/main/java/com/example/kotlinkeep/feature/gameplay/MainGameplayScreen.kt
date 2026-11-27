@@ -3,6 +3,7 @@ package com.example.kotlinkeep.feature.gameplay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +38,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.emptyactivity.feature.gameplay.models.GameFactory
 import com.example.kotlinkeep.core.model.SlotId
+import com.example.kotlinkeep.core.ui.EnchantedGold
 import com.example.kotlinkeep.core.ui.HeartRed
 import kotlin.math.roundToInt
 
@@ -43,18 +46,43 @@ import kotlin.math.roundToInt
 private val ValidDropColor = Color(0xFF66D96B)
 private val InvalidDropColor = HeartRed
 
+// screens at or below this height get the smallest top padding
+private val SHORT_SCREEN_HEIGHT = 700.dp
+
 /**
  * The game screen. The run itself (health, room, hands, deck) lives in [GameplayViewModel];
  * this composable only reads its [GameUiState] and sends drops to it.
+ *
+ * @param relicIds the relics picked on the adventure screen, one per slot (null = empty slot)
+ * @param onGoldEarned called once when the run ends, with the gold it earned
+ * @param onRunOver called by the "Play again" button once the run is over (goes back to the
+ * adventure screen so the player can pick relics for the next run)
  */
 @Composable
-fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
+fun MainGameplayScreen(
+    relicIds: List<String?> = emptyList(),
+    onGoldEarned: (Int) -> Unit = {},
+    onRunCompleted: (RunStats) -> Unit = {},
+    onRunOver: () -> Unit = {},
+    viewModel: GameplayViewModel = viewModel { GameplayViewModel(relicIds) }
+) {
+    // pay the run's gold out as soon as it ends (the ViewModel makes sure it only happens once)
+    val isGameOver = viewModel.uiState.isGameOver
+    LaunchedEffect(isGameOver) {
+        val gold = viewModel.collectGold()
+        if (gold > 0) onGoldEarned(gold)
+
+        val stats = viewModel.collectRunStats()
+        if (stats != null) onRunCompleted(stats)
+    }
+
     MainGameplayContent(
         state = viewModel.uiState,
         canDrop = viewModel::canDrop,
         onDrop = { source, slot -> viewModel.drop(source, slot) },
-        onRestart = viewModel::restart,
-        onMulligan = viewModel::mulligan
+        onRestart = onRunOver,
+        onMulligan = viewModel::mulligan,
+        relicSlots = viewModel.relicSlots
     )
 }
 
@@ -71,6 +99,7 @@ fun MainGameplayScreen(viewModel: GameplayViewModel = viewModel()) {
  * @param onDrop called when a card is dropped on a target; the game decides if it is allowed
  * @param onRestart called by the "Play again" button once the run is over
  * @param onMulligan called by the mulligan button; the game decides if it is allowed
+ * @param relicSlots the relics taken into this run, shown above the dungeon row
  */
 @Composable
 internal fun MainGameplayContent(
@@ -78,7 +107,8 @@ internal fun MainGameplayContent(
     canDrop: (DragSource, DropTarget) -> Boolean,
     onDrop: (DragSource, DropTarget) -> Unit,
     onRestart: () -> Unit,
-    onMulligan: () -> Unit = {}
+    onMulligan: () -> Unit = {},
+    relicSlots: List<RelicSlotUi?> = List(RELIC_SLOTS) { null }
 ) {
     var drag by remember { mutableStateOf<DragState?>(null) } // card currently being dragged
     var hoverTarget by remember { mutableStateOf<DropTarget?>(null) } // where the card is hovering
@@ -145,7 +175,7 @@ internal fun MainGameplayContent(
         if (hoverColor != null && target is DropTarget.RoomCell) put(target.index, hoverColor)
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootOrigin = it.positionInRoot() } // Ai
@@ -153,6 +183,11 @@ internal fun MainGameplayContent(
                 Color(0xFF0B1F3A)
             )
     ) {
+        // Push the screen down from the status bar only when there's height to spare: the full
+        // 64dp on tall phones, down to 12dp on short ones (like a Galaxy S9) so the hero area
+        // keeps its size there.
+        val topPadding = ((maxHeight - SHORT_SCREEN_HEIGHT) / 2).coerceIn(12.dp, 64.dp)
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -162,9 +197,12 @@ internal fun MainGameplayContent(
             TopSection(
                 deckCount = state.deckCount,
                 canMulligan = state.canMulligan && drag == null,
-                onMulligan = onMulligan
+                onMulligan = onMulligan,
+                topPadding = topPadding
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
+            RelicBar(slots = relicSlots)
+            Spacer(Modifier.height(12.dp))
             DungeonRow(
                 cards = state.room,
                 draggedIndex = (drag?.source as? DragSource.Room)?.index,
@@ -236,6 +274,7 @@ internal fun MainGameplayContent(
             GameOverOverlay(
                 isVictory = state.isVictory,
                 enemiesKilled = state.enemiesKilled,
+                goldEarned = state.goldEarned,
                 onRestart = onRestart,
                 modifier = Modifier.zIndex(20f)
             )
@@ -248,6 +287,7 @@ internal fun MainGameplayContent(
 private fun GameOverOverlay(
     isVictory: Boolean,
     enemiesKilled: Int,
+    goldEarned: Int,
     onRestart: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -272,6 +312,12 @@ private fun GameOverOverlay(
                 color = Color.White,
                 fontSize = 16.sp
             )
+            Text(
+                "+$goldEarned gold",
+                color = EnchantedGold,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
             Button(onClick = onRestart) {
                 Text("Play again")
             }
@@ -288,6 +334,7 @@ private fun MainGameplayScreenPreview() {
         state = game.toUiState(),
         canDrop = { _, _ -> true },
         onDrop = { _, _ -> },
-        onRestart = {}
+        onRestart = {},
+        relicSlots = relicSlotsFor(listOf("lucky_coin", null, "smoke_bomb"))
     )
 }

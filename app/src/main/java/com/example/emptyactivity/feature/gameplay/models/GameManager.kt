@@ -17,6 +17,11 @@ class GameManager(
     companion object {
         // health the hero pays to mulligan a room (not final yet, change it here)
         const val MULLIGAN_HP_COST = 3
+
+        // gold paid out when a run ends: every defeated monster is worth GOLD_PER_KILL, and
+        // clearing the whole dungeon adds WIN_GOLD on top
+        const val GOLD_PER_KILL = 5
+        const val WIN_GOLD = 100
     }
 
     var selectedCardIndex: Int? = null
@@ -27,15 +32,22 @@ class GameManager(
     // -------------------------
 
     // Starts the game and sets up the initial state.
+    // ON_DUNGEON_ENTER fires once as the run opens, then ON_GAME_START, then the first room is
+    // drawn (which starts the first turn).
     fun startGame() {
-        drawRoomCards()
+        relicManager.trigger(RelicTrigger.ON_DUNGEON_ENTER, context)
         relicManager.trigger(RelicTrigger.ON_GAME_START, context)
+        drawRoomCards()
     }
 
     // Ends the game. victory is true when the player got through the whole deck.
+    // Works out the gold the run earned (the app adds it to the player's wallet).
     fun endGame(victory: Boolean = false) {
-        context.gameState.isGameOver = true
-        context.gameState.isVictory = victory
+        val state = context.gameState
+        if (state.isGameOver) return
+        state.isGameOver = true
+        state.isVictory = victory
+        state.goldEarned = state.enemiesKilled * GOLD_PER_KILL + if (victory) WIN_GOLD else 0
         selectedCardIndex = null
     }
 
@@ -60,20 +72,19 @@ class GameManager(
         }
         if (drewCard) {
             relicManager.trigger(RelicTrigger.ON_ROOM_FILLED, context)
-
-            if (context.room.isEmpty()) {
-                advanceRoom()
-            }
+            // a full row is one turn: the hero plays it out and advanceRoom ends the turn
+            relicManager.trigger(RelicTrigger.ON_TURN_START, context)
         }
     }
 
-    // Checks whether the player may mulligan the room right now. It's allowed on any row (even a
-    // half-played one), but not twice in a row, not when the HP cost would kill the hero, and not
-    // when the deck is empty (the same cards would just come back).
+    // Checks whether the player may mulligan the room right now. Like a mulligan in Magic, it has
+    // to happen before committing: only on a freshly drawn full row, before any of its cards are
+    // played or attacked. Also not twice in a row, not when the HP cost would kill the hero, and
+    // not when the deck is empty (the same cards would just come back).
     fun canMulligan(): Boolean {
         val state = context.gameState
-        if (state.isGameOver || state.usedMulliganThisRoom) return false
-        if (context.room.isEmpty() || context.deck.isEmpty()) return false
+        if (state.isGameOver || state.usedMulliganThisRoom || state.enteredRoom) return false
+        if (!context.room.isFull() || context.deck.isEmpty()) return false
 
         return context.player.health > MULLIGAN_HP_COST
     }
@@ -86,6 +97,9 @@ class GameManager(
         if (!canMulligan()) return false
 
         takeDamage(MULLIGAN_HP_COST)
+
+        // the row is thrown away, so its turn ends here and the refill starts the next one
+        relicManager.trigger(RelicTrigger.ON_TURN_END, context)
 
         val leftovers = context.room.cards.filterNotNull()
         clearRoom()
@@ -112,7 +126,8 @@ class GameManager(
 
     // Checks whether the card at roomIndex may be played on target, without changing anything.
     // Monsters go on the hero, or on a hand slot holding a shield to block them.
-    // Weapons, shields and potions go into an empty hand slot.
+    // Weapons, shields and potions go into a hand slot that's empty or holds a weapon/shield
+    // (the old card is replaced and discarded).
     // Anything except a monster can be stored in the backpack while it's empty.
     fun canPlay(roomIndex: Int, target: PlayTarget): Boolean {
         if (context.gameState.isGameOver) return false
@@ -129,15 +144,23 @@ class GameManager(
             }
             is Weapon, is Shield, is Potion -> {
                 val handSlot = target.toHandSlot() ?: return false
-                context.player.cardIn(handSlot) == null
+                canTakeIntoHand(handSlot)
             }
         }
+    }
+
+    // A row card can go into a hand that's empty, or that holds a weapon or shield (which gets
+    // replaced and thrown away). A spent potion bottle still blocks its hand until the room clears.
+    private fun canTakeIntoHand(handSlot: HandSlot): Boolean {
+        val held = context.player.cardIn(handSlot)
+        return held == null || held is Weapon || held is Shield
     }
 
     // Plays the card at roomIndex on target. Returns false (and changes nothing) if the move is not allowed.
     fun playCard(roomIndex: Int, target: PlayTarget): Boolean {
         if (!canPlay(roomIndex, target)) return false
         val card = context.room.cards[roomIndex] ?: return false
+        context.gameState.enteredRoom = true // no mulligan once a card of the row is played
 
         // storing counts as moving a card out of the room, so it goes through here too
         if (target == PlayTarget.BACKPACK) {
@@ -153,10 +176,16 @@ class GameManager(
                     }
                 }
                 is Potion -> {
+                    val handSlot = target.toHandSlot() ?: return false
+                    context.player.setCardIn(handSlot, null) // replaces a held weapon/shield
                     context.room.removeCard(roomIndex)
-                    drinkPotion(card, target.toHandSlot() ?: return false)
+                    drinkPotion(card, handSlot)
                 }
-                is Weapon, is Shield -> equipCard(roomIndex, target.toHandSlot() ?: return false)
+                is Weapon, is Shield -> {
+                    val handSlot = target.toHandSlot() ?: return false
+                    context.player.setCardIn(handSlot, null) // replaces a held weapon/shield
+                    equipCard(roomIndex, handSlot)
+                }
             }
         }
 
@@ -263,6 +292,7 @@ class GameManager(
 
         val weapon = context.player.cardIn(handSlot) as? Weapon ?: return false
         val monster = context.room.cards[roomIndex] as? Monster ?: return false
+        context.gameState.enteredRoom = true // attacking the row also commits to the room
 
         context.gameState.currentAttackDamage = weapon.value
         context.gameState.currentMonsterHealth = monster.value
@@ -326,8 +356,11 @@ class GameManager(
         if (!roomDone) return
 
         clearSpentPotions()
-        context.gameState.usedMulliganThisRoom = false // a room was cleared, so the mulligan is back
+        // a room was cleared: the next row is fresh, so the mulligan is back
+        context.gameState.usedMulliganThisRoom = false
+        context.gameState.enteredRoom = false
         relicManager.trigger(RelicTrigger.ON_ROOM_CLEARED, context)
+        relicManager.trigger(RelicTrigger.ON_TURN_END, context)
 
         if (deckEmpty && room.isEmpty()) {
             endGame(victory = true)

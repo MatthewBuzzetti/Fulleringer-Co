@@ -1,22 +1,28 @@
 package com.example.kotlinkeep.data
 
-import com.example.kotlinkeep.core.model.ShopItem
+import android.util.Log
+import com.example.emptyactivity.feature.gameplay.models.relics.Relic
+import com.example.kotlinkeep.feature.gameplay.RunStats
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
 /**
- * Repository for reading and writing User data and Relics to Cloud Firestore.
- * Flexible mapper methods are provided to seamlessly parse existing and new database documents.
+ * Repository for reading and writing user documents to Cloud Firestore.
+ *
+ * Relics themselves are not stored here: the relic catalogue lives in `RelicRegistry`, and a
+ * user document only holds the wallet (`gold` and the `relics` they own).
  */
 class FirestoreRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
-    private val usersCollection = db.collection("users")
-    private val relicsCollection = db.collection("relics")
+    private val usersCollection: CollectionReference = db.collection("users")
 
     // ============================================================================
     // HELPER MAPPERS FOR EXISTING & NEW DOCUMENTS
@@ -34,9 +40,18 @@ class FirestoreRepository(
         val rawRelics = get("relics") as? List<*>
         val relicsVal = rawRelics?.map { it.toString() } ?: emptyList()
 
-        // Parse relicOwnership list
-        val rawOwnership = get("relicOwnership") as? List<*>
-        val relicOwnershipVal = rawOwnership?.mapNotNull { it as? Boolean } ?: listOf(false)
+        val statsMap = get("stats") as? Map<*, *>
+        val statsVal = UserStats(
+            runsPlayed = (statsMap?.get("runsPlayed") as? Long)?.toInt() ?: 0,
+            wins = (statsMap?.get("wins") as? Long)?.toInt() ?: 0,
+            losses = (statsMap?.get("losses") as? Long)?.toInt() ?: 0,
+            enemiesKilled = (statsMap?.get("enemiesKilled") as? Long)?.toInt() ?: 0,
+            potionsUsed = (statsMap?.get("potionsUsed") as? Long)?.toInt() ?: 0,
+            damageDone = (statsMap?.get("damageDone") as? Long)?.toInt() ?: 0,
+            damageTaken = (statsMap?.get("damageTaken") as? Long)?.toInt() ?: 0,
+            healthHealed = (statsMap?.get("healthHealed") as? Long)?.toInt() ?: 0,
+            mulligansUsed = (statsMap?.get("mulligansUsed") as? Long)?.toInt() ?: 0
+        )
 
         return User(
             username = usernameVal,
@@ -44,30 +59,8 @@ class FirestoreRepository(
             displayName = displayNameVal,
             imageUrl = imageUrlVal,
             gold = goldVal,
-            relicOwnership = relicOwnershipVal,
-            relics = relicsVal
-        )
-    }
-
-    /** Converts a Firestore document snapshot into a [ShopItem] object safely. */
-    private fun DocumentSnapshot.toShopItemSafe(): ShopItem {
-        val itemId = getString("id") ?: id
-        val itemName = getString("name") ?: ""
-
-        // Price can be stored as Integer, Long, or a String like "150 Gold" in Firestore
-        val rawPrice = get("price")
-        val priceVal = when (rawPrice) {
-            is Number -> rawPrice.toInt()
-            is String -> rawPrice.filter(Char::isDigit).toIntOrNull() ?: 0
-            else -> 0
-        }
-
-        // Artwork is bundled with the app, so it is resolved from the relic id.
-        return ShopItem(
-            id = itemId,
-            name = itemName,
-            price = priceVal,
-            imageRes = FakeShopRelics.artForId(itemId)
+            relics = relicsVal,
+            stats = statsVal
         )
     }
 
@@ -83,6 +76,48 @@ class FirestoreRepository(
             val docId = user.username.trim().lowercase()
             if (docId.isEmpty()) return false
             usersCollection.document(docId).set(user).await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Updates the display name for a specific user.
+     */
+    suspend fun updateDisplayName(username: String, displayName: String): Boolean {
+        return try {
+            val docId = username.trim().lowercase()
+            if (docId.isEmpty()) return false
+            usersCollection.document(docId).update("displayName", displayName.trim()).await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Updates the profile picture URL/URI for a specific user.
+     */
+    suspend fun updateImageUrl(username: String, imageUrl: String): Boolean {
+        return try {
+            val docId = username.trim().lowercase()
+            if (docId.isEmpty()) return false
+            usersCollection.document(docId).update("imageUrl", imageUrl.trim()).await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Updates the password field for a specific user.
+     */
+    suspend fun updateUserPassword(username: String, newPassword: String): Boolean {
+        return try {
+            val docId = username.trim().lowercase()
+            if (docId.isEmpty()) return false
+            usersCollection.document(docId).update("password", newPassword).await()
             true
         } catch (e: Exception) {
             false
@@ -106,19 +141,84 @@ class FirestoreRepository(
     /**
      * Updates the list of owned relics for a specific user.
      */
-    suspend fun updateUserRelics(
-        username: String,
-        relics: List<String>,
-        relicOwnership: List<Boolean>? = null
-    ): Boolean {
+    suspend fun updateUserRelics(username: String, relics: List<String>): Boolean {
         return try {
             val docId = username.trim().lowercase()
             if (docId.isEmpty()) return false
-            val updates = mutableMapOf<String, Any>("relics" to relics)
-            if (relicOwnership != null) {
-                updates["relicOwnership"] = relicOwnership
-            }
+            usersCollection.document(docId).update("relics", relics).await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Atomically records and accumulates detailed run statistics to a user's Cloud Firestore document.
+     */
+    suspend fun recordRunStats(username: String, stats: RunStats): Boolean {
+        return try {
+            val docId = username.trim().lowercase()
+            if (docId.isEmpty()) return false
+            val updates = mapOf(
+                "stats.runsPlayed" to FieldValue.increment(1),
+                "stats.wins" to FieldValue.increment(if (stats.isVictory) 1L else 0L),
+                "stats.losses" to FieldValue.increment(if (stats.isVictory) 0L else 1L),
+                "stats.enemiesKilled" to FieldValue.increment(stats.enemiesKilled.toLong()),
+                "stats.potionsUsed" to FieldValue.increment(stats.potionsUsed.toLong()),
+                "stats.damageDone" to FieldValue.increment(stats.damageDone.toLong()),
+                "stats.damageTaken" to FieldValue.increment(stats.damageTaken.toLong()),
+                "stats.healthHealed" to FieldValue.increment(stats.healthHealed.toLong()),
+                "stats.mulligansUsed" to FieldValue.increment(stats.mulligansUsed.toLong())
+            )
             usersCollection.document(docId).update(updates).await()
+            true
+        } catch (e: Exception) {
+            try {
+                val docId = username.trim().lowercase()
+                if (docId.isEmpty()) return false
+                val initialStats = mapOf(
+                    "stats" to mapOf(
+                        "runsPlayed" to 1,
+                        "wins" to (if (stats.isVictory) 1 else 0),
+                        "losses" to (if (stats.isVictory) 0 else 1),
+                        "enemiesKilled" to stats.enemiesKilled,
+                        "potionsUsed" to stats.potionsUsed,
+                        "damageDone" to stats.damageDone,
+                        "damageTaken" to stats.damageTaken,
+                        "healthHealed" to stats.healthHealed,
+                        "mulligansUsed" to stats.mulligansUsed
+                    )
+                )
+                usersCollection.document(docId).set(initialStats, SetOptions.merge()).await()
+                true
+            } catch (ex: Exception) {
+                false
+            }
+        }
+    }
+
+    /**
+     * Writes a user's wallet (gold and owned relics) without touching any other document field.
+     *
+     * The write is a merge, so it also creates the account document when it does not exist yet,
+     * and it never drops data the [User] model does not carry (for example fields written by
+     * other clients of the same collection).
+     *
+     * The retired `relicOwnership` list (which drifted out of sync with `relics`) is deleted on
+     * the way, so documents written by older builds end up consistent.
+     *
+     * @return true if the wallet was saved.
+     */
+    suspend fun updateUserWallet(username: String, gold: Int, relics: List<String>): Boolean {
+        return try {
+            val docId = username.trim().lowercase()
+            if (docId.isEmpty()) return false
+            val wallet = mapOf(
+                "gold" to gold,
+                "relics" to relics,
+                "relicOwnership" to FieldValue.delete()
+            )
+            usersCollection.document(docId).set(wallet, SetOptions.merge()).await()
             true
         } catch (e: Exception) {
             false
@@ -165,14 +265,21 @@ class FirestoreRepository(
     /**
      * Fetches a single user by username.
      */
-    suspend fun findByUsername(username: String): User? {
+    suspend fun findByUsername(username: String): User? = findUserResult(username).getOrNull()
+
+    /**
+     * Fetches a single user by username while keeping "no such user" apart from a failed read:
+     * a successful result holding null means the document does not exist, while a failure means
+     * the database could not be reached (for example the device is offline).
+     */
+    suspend fun findUserResult(username: String): Result<User?> {
         return try {
             val docId = username.trim().lowercase()
-            if (docId.isEmpty()) return null
+            if (docId.isEmpty()) return Result.success(null)
             val doc = usersCollection.document(docId).get().await()
-            if (doc.exists()) doc.toUserSafe() else null
+            Result.success(if (doc.exists()) doc.toUserSafe() else null)
         } catch (e: Exception) {
-            null
+            Result.failure(e)
         }
     }
 
@@ -237,82 +344,8 @@ class FirestoreRepository(
         }
     }
 
-    // ============================================================================
-    // RELIC DATABASE OPERATIONS (Add, get, observe relics)
-    // ============================================================================
-
     /**
-     * Adds a new relic (or shop item) to the relics database.
-     */
-    suspend fun addRelic(relic: ShopItem): Boolean {
-        return try {
-            val docId = if (relic.id.isNotBlank()) relic.id else relicsCollection.document().id
-            val relicWithId = relic.copy(id = docId)
-            relicsCollection.document(docId).set(relicWithId).await()
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    /**
-     * Fetches all relics from the database.
-     */
-    suspend fun getAllRelics(): List<ShopItem> {
-        return try {
-            val snapshot = relicsCollection.get().await()
-            snapshot.documents.map { it.toShopItemSafe() }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    /**
-     * Real-time [Flow] observing the list of relics in the database.
-     */
-    fun observeRelics(): Flow<List<ShopItem>> = callbackFlow {
-        val listener = relicsCollection.addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                close(error)
-                return@addSnapshotListener
-            }
-            val relicList = snapshot?.documents?.map { it.toShopItemSafe() } ?: emptyList()
-            trySend(relicList)
-        }
-        awaitClose { listener.remove() }
-    }
-
-    /**
-     * Deletes a relic by ID from the relics database.
-     */
-    suspend fun deleteRelic(relicId: String): Boolean {
-        return try {
-            relicsCollection.document(relicId).delete().await()
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    /**
-     * Seeds initial default relics if the relics collection is empty.
-     */
-    suspend fun seedInitialRelics(items: List<ShopItem>): Boolean {
-        return try {
-            val existing = getAllRelics()
-            if (existing.isEmpty()) {
-                for (item in items) {
-                    addRelic(item)
-                }
-            }
-            true
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    /**
-     * Seeds initial default users from FakeUserDatabase if the users collection is empty.
+     * Seeds initial default users if the users collection is empty.
      */
     suspend fun seedInitialUsers(users: List<User>): Boolean {
         return try {
@@ -321,6 +354,68 @@ class FirestoreRepository(
             }
             true
         } catch (e: Exception) {
+            false
+        }
+    }
+
+    private val relicsCollection: CollectionReference = db.collection("relics")
+
+    /**
+     * Fetches all relics from the "relics" collection in Firestore.
+     */
+    suspend fun getRelics(): List<Map<String, Any>> {
+        return try {
+            val snapshot = relicsCollection.get().await()
+            snapshot.documents.mapNotNull { it.data }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * Returns a real-time [Flow] emitting updates whenever the "relics" collection changes.
+     */
+    fun observeRelics(): Flow<List<Map<String, Any>>> = callbackFlow {
+        val listener = relicsCollection.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                close(error)
+                return@addSnapshotListener
+            }
+            val list = snapshot?.documents?.mapNotNull { doc ->
+                val map = doc.data?.toMutableMap() ?: mutableMapOf()
+                if (!map.containsKey("id") || (map["id"] as? String).isNullOrEmpty()) {
+                    map["id"] = doc.id
+                }
+                map
+            } ?: emptyList()
+            trySend(list)
+        }
+        awaitClose { listener.remove() }
+    }
+
+    /**
+     * Seeds initial relics if missing, without overwriting existing documents.
+     */
+    suspend fun seedRelicsIfNeeded(defaultRelics: List<Relic>): Boolean {
+        return try {
+            for (relic in defaultRelics) {
+                val docRef = relicsCollection.document(relic.id)
+                val doc = docRef.get().await()
+                if (!doc.exists()) {
+                    val data = mapOf(
+                        "id" to relic.id,
+                        "name" to relic.name,
+                        "description" to relic.description,
+                        "price" to relic.price,
+                        "trigger" to relic.trigger.name,
+                        "imageName" to relic.id
+                    )
+                    docRef.set(data).await()
+                }
+            }
+            true
+        } catch (e: Exception) {
+            Log.e("FirestoreRepository", "Error seeding relics: ${e.message}", e)
             false
         }
     }

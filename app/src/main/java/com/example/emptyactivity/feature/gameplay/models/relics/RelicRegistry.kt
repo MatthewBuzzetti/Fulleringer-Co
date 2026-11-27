@@ -1,5 +1,8 @@
 package com.example.emptyactivity.feature.gameplay.models.relics
 
+import com.example.emptyactivity.feature.gameplay.models.GameContext
+import com.example.kotlinkeep.R
+
 import com.example.emptyactivity.feature.gameplay.models.DamageRequest
 import com.example.emptyactivity.feature.gameplay.models.DamageSource
 import com.example.emptyactivity.feature.gameplay.models.cards.Monster

@@ -58,8 +58,8 @@ object GameFactory {
         )
     }
 
-    // TODO: replace with the dungeon's cards from the database (Dungeon_Card) once it exists.
-    // 20 monsters, 6 weapons, 6 shields and 6 potions (38 cards).
+    // 16 monsters, 6 weapons, 5 shields and 5 potions (32 cards).
+    // Tuned spawn rates to prevent item clogging and hard stuck situations.
     fun createStartingDeck(): List<Card> {
         val monsters = listOf(
             "Rat" to 2,
@@ -67,15 +67,20 @@ object GameFactory {
             "Goblin" to 4,
             "Skeleton" to 5,
             "Orc" to 6,
-            "Imp" to 7,
-            "Troll" to 8,
-            "Wraith" to 9,
-            "Ogre" to 10
+            "Wolf" to 7,
+            "Troll" to 8
         )
-        val bosses = listOf("Minotaur" to 11, "Dragon" to 12)
-        val weapons = listOf("Dagger" to 2, "Club" to 3, "Axe" to 4, "Sword" to 5, "Mace" to 6, "Halberd" to 7)
-        val shields = listOf("Buckler" to 2, "Targe" to 3, "Heater" to 4, "Kite" to 5, "Pavise" to 6, "Aegis" to 7)
-        val potions = listOf("Tonic" to 2, "Draught" to 3, "Potion" to 4, "Elixir" to 5, "Brew" to 6, "Panacea" to 7)
+        val bosses = listOf("Ogre" to 10, "Dragon" to 12)
+        val weapons = listOf(
+            "Dagger" to 2,
+            "Club" to 3,
+            "Axe" to 4,
+            "Sword" to 5,
+            "Mace" to 6,
+            "Halberd" to 7
+        )
+        val shields = listOf("Buckler" to 2, "Targe" to 3, "Heater" to 4, "Kite" to 5, "Pavise" to 6)
+        val potions = listOf("Tonic" to 2, "Draught" to 3, "Potion" to 4, "Elixir" to 5, "Brew" to 6)
 
         val deck = mutableListOf<Card>()
         for ((name, value) in monsters) {
@@ -87,7 +92,7 @@ object GameFactory {
             deck.add(Monster(cardId("monster", name), name, "Deals $value damage.", value))
         }
         for ((name, value) in weapons) {
-            deck.add(Weapon(cardId("weapon", name), name, "Lowers monster damage by $value.", value))
+            deck.add(Weapon(cardId("weapon", name), name, "Hits a monster for $value, then breaks.", value))
         }
         for ((name, value) in shields) {
             deck.add(Shield(cardId("shield", name), name, "Absorbs up to $value damage.", value))

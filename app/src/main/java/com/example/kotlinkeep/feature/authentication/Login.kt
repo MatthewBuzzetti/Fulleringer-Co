@@ -2,44 +2,54 @@
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /**
- * A basic login screen for user authentication.
+ * Login screen powered by Firebase Authentication & Google Sign-In.
  *
- * @param onLoginSuccess A callback lambda triggered after successful
- * authentication. Returns the entered username and display name.
+ * @param onLoginSuccess Lambda triggered after successful authentication.
+ * Returns the logged-in email/username and display name.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (enteredUsername: String, displayName: String) -> Unit,
+    onLoginSuccess: (enteredEmail: String, displayName: String) -> Unit,
     onCreateAccount: () -> Unit = {}
 ) {
     val userProvider = LocalUserProvider.current
-    var username by rememberSaveable { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
-    var usernameHasError by rememberSaveable { mutableStateOf(false) }
+    var emailHasError by rememberSaveable { mutableStateOf(false) }
     var passwordHasError by rememberSaveable { mutableStateOf(false) }
+    var isLoading by rememberSaveable { mutableStateOf(false) }
     var loginErrorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(
@@ -52,32 +62,27 @@ fun LoginScreen(
         Text(
             text = "Welcome Back",
             style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 32.dp)
+            modifier = Modifier.padding(bottom = 8.dp)
         )
 
         Text(
-            text = "App uses a mock database of users",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(bottom = 32.dp)
-        )
-
-        Text(
-            text = "Try Username: alice and Password: password123",
+            text = "Sign in with your Firebase account",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(bottom = 32.dp)
         )
 
         OutlinedTextField(
-            value = username,
+            value = email,
             onValueChange = {
-                username = it
-                usernameHasError = false
+                email = it
+                emailHasError = false
+                loginErrorMessage = null
             },
-            label = { Text("Username") },
+            label = { Text("Email Address") },
             singleLine = true,
-            isError = usernameHasError,
+            isError = emailHasError,
             supportingText = {
-                if (usernameHasError) Text("Username cannot be blank")
+                if (emailHasError) Text("Please enter a valid email address")
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -89,6 +94,7 @@ fun LoginScreen(
             onValueChange = {
                 password = it
                 passwordHasError = false
+                loginErrorMessage = null
             },
             label = { Text("Password") },
             singleLine = true,
@@ -113,29 +119,69 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                usernameHasError = username.isBlank()
+                emailHasError = email.isBlank()
                 passwordHasError = password.isBlank()
 
-                if (!usernameHasError && !passwordHasError) {
-                    val authenticatedUser = userProvider.authenticate(username, password)
-                    if (authenticatedUser != null) {
-                        loginErrorMessage = null
-                        // Pass exact typed username alongside the display name
-                        onLoginSuccess(username, authenticatedUser.displayName)
-                    } else {
-                        loginErrorMessage = "Invalid username or password"
+                if (!emailHasError && !passwordHasError) {
+                    isLoading = true
+                    scope.launch {
+                        val result = userProvider.authenticate(email.trim(), password)
+                        isLoading = false
+                        result.onSuccess { user ->
+                            loginErrorMessage = null
+                            onLoginSuccess(user.username, user.displayName)
+                        }.onFailure { exception ->
+                            loginErrorMessage = exception.localizedMessage ?: "Invalid email or password"
+                        }
                     }
                 }
             },
+            enabled = !isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.height(24.dp)
+                )
+            } else {
+                Text(
+                    text = "Login",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = {
+                isLoading = true
+                scope.launch {
+                    val result = userProvider.signInWithGoogle(context)
+                    isLoading = false
+                    result.onSuccess { user ->
+                        loginErrorMessage = null
+                        onLoginSuccess(user.username, user.displayName)
+                    }.onFailure { exception ->
+                        loginErrorMessage = exception.localizedMessage ?: "Google Sign-In canceled or failed"
+                    }
+                }
+            },
+            enabled = !isLoading,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
         ) {
             Text(
-                text = "Login",
+                text = "Sign in with Google",
                 style = MaterialTheme.typography.titleMedium
             )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         TextButton(onClick = onCreateAccount) {
             Text("Don't have an account? Create one")

@@ -48,15 +48,88 @@ class GameManagerTest {
     }
 
     @Test
-    fun weaponsAndShieldsCanOnlyGoIntoEmptyHands() {
+    fun weaponsAndShieldsGoIntoHandsNotOnTheHero() {
         val game = startedGame(weapon(2), shield(2), weapon(3), monster(2))
 
         assertFalse(game.canPlay(0, PlayTarget.HERO))
         assertTrue(game.playCard(0, PlayTarget.LEFT_HAND))
+        assertTrue(game.player.leftHand is Weapon)
+    }
 
-        // left hand is now taken
-        assertFalse(game.canPlay(1, PlayTarget.LEFT_HAND))
-        assertTrue(game.canPlay(1, PlayTarget.RIGHT_HAND))
+    // -------------------------
+    // Replacing a held weapon or shield
+    // -------------------------
+
+    @Test
+    fun aRowCardReplacesAHeldWeaponOrShield() {
+        val game = startedGame(weapon(2), shield(5), weapon(7), monster(2), monster(3))
+        game.playCard(0, PlayTarget.LEFT_HAND) // Dagger-like weapon in the left hand
+
+        assertTrue(game.playCard(1, PlayTarget.LEFT_HAND)) // shield replaces it
+        assertEquals(5, game.player.leftHand?.value)
+        assertTrue(game.player.leftHand is Shield)
+
+        assertTrue(game.playCard(2, PlayTarget.LEFT_HAND)) // weapon replaces the shield
+        assertEquals(7, game.player.leftHand?.value)
+        assertTrue(game.player.leftHand is Weapon)
+    }
+
+    @Test
+    fun aPotionCanReplaceAHeldWeaponAndIsDrunk() {
+        val game = startedGame(weapon(2), potion(4), monster(2), monster(3), monster(4))
+        game.player.health = 14
+        game.playCard(0, PlayTarget.RIGHT_HAND)
+
+        assertTrue(game.playCard(1, PlayTarget.RIGHT_HAND)) // only 2 cards out, room not cleared
+
+        assertEquals(18, game.player.health)
+        assertTrue((game.player.rightHand as Potion).isSpent)
+    }
+
+    @Test
+    fun aSpentBottleCannotBeReplaced() {
+        val game = startedGame(potion(2), weapon(5), monster(2), monster(3), monster(4))
+        game.playCard(0, PlayTarget.LEFT_HAND) // bottle now blocks the left hand
+
+        assertFalse(game.canPlay(0, PlayTarget.LEFT_HAND))
+        assertFalse(game.playCard(1, PlayTarget.LEFT_HAND))
+        assertTrue((game.player.leftHand as Potion).isSpent)
+    }
+
+    // -------------------------
+    // Gold
+    // -------------------------
+
+    @Test
+    fun winningPaysTheWinBonusPlusGoldPerMonster() {
+        val game = startedGame(monster(2), monster(3), monster(4), monster(5))
+
+        for (i in 0..3) game.playCard(i, PlayTarget.HERO)
+
+        assertTrue(game.state.isVictory)
+        assertEquals(4, game.state.enemiesKilled)
+        assertEquals(GameManager.WIN_GOLD + 4 * GameManager.GOLD_PER_KILL, game.state.goldEarned)
+    }
+
+    @Test
+    fun losingStillPaysGoldPerMonsterDefeated() {
+        val game = startedGame(monster(5), monster(6), monster(20), monster(2), monster(3))
+        game.playCard(0, PlayTarget.HERO)
+        game.playCard(1, PlayTarget.HERO)
+
+        game.playCard(2, PlayTarget.HERO) // the 20 kills the hero, so it doesn't count
+
+        assertTrue(game.state.isGameOver)
+        assertFalse(game.state.isVictory)
+        assertEquals(2 * GameManager.GOLD_PER_KILL, game.state.goldEarned)
+    }
+
+    @Test
+    fun noGoldWhileTheRunIsStillGoing() {
+        val game = startedGame(monster(2), monster(3), monster(4), monster(5), monster(6))
+        game.playCard(0, PlayTarget.HERO)
+
+        assertEquals(0, game.state.goldEarned)
     }
 
     @Test
@@ -111,14 +184,14 @@ class GameManagerTest {
     // -------------------------
 
     @Test
-    fun strongerWeaponDefeatsTheMonsterAndLosesItsValue() {
+    fun strongerWeaponDefeatsTheMonsterAndIsUsedUp() {
         val game = startedGame(weapon(7), monster(3), monster(2), monster(2))
         game.playCard(0, PlayTarget.LEFT_HAND)
 
         assertTrue(game.attack(HandSlot.LEFT, 1))
 
         assertNull(game.room[1])
-        assertEquals(4, game.player.leftHand?.value)
+        assertNull(game.player.leftHand) // single-use, even with value left over
         assertEquals(1, game.state.enemiesKilled)
         assertEquals(3, game.state.damageDone)
         assertEquals(20, game.player.health)
@@ -179,21 +252,34 @@ class GameManagerTest {
     fun defeatingAMonsterCanClearTheRoom() {
         val game = startedGame(
             weapon(10),
+            weapon(10),
             monster(2),
             monster(3),
-            monster(4),
             monster(5),
             monster(6),
             monster(7)
         )
         game.playCard(0, PlayTarget.LEFT_HAND)
-        game.attack(HandSlot.LEFT, 1)
+        game.playCard(1, PlayTarget.RIGHT_HAND)
 
         game.attack(HandSlot.LEFT, 2) // 3rd card out -> room cleared and refilled
 
         assertTrue(game.context.room.isFull())
-        assertEquals(5, game.player.leftHand?.value)
-        assertEquals(2, game.state.enemiesKilled)
+        assertNull(game.player.leftHand)
+        assertEquals(10, game.player.rightHand?.value)
+        assertEquals(1, game.state.enemiesKilled)
+    }
+
+    @Test
+    fun aWeaponCanOnlyAttackOnce() {
+        val game = startedGame(weapon(10), monster(2), monster(3), monster(4), monster(5))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+
+        assertTrue(game.attack(HandSlot.LEFT, 1))
+
+        assertFalse(game.canAttack(HandSlot.LEFT, 2))
+        assertFalse(game.attack(HandSlot.LEFT, 2))
+        assertEquals(3, game.room[2]?.value)
     }
 
     @Test
@@ -569,12 +655,15 @@ class GameManagerTest {
     fun startingDeckHasEveryCardTypeAndUniqueIds() {
         val deck = GameFactory.createStartingDeck()
 
-        assertEquals(38, deck.size)
-        assertEquals(20, deck.count { it is Monster })
+        assertEquals(32, deck.size)
+        assertEquals(16, deck.count { it is Monster })
         assertEquals(6, deck.count { it is Weapon })
-        assertEquals(6, deck.count { it is Shield })
-        assertEquals(6, deck.count { it is Potion })
+        assertEquals(5, deck.count { it is Shield })
+        assertEquals(5, deck.count { it is Potion })
         assertEquals(deck.size, deck.map { it.id }.toSet().size)
+        // balance: total monster damage stays well below what the tools can handle
+        assertEquals(92, deck.filterIsInstance<Monster>().sumOf { it.value })
+        assertEquals(12, deck.filterIsInstance<Monster>().maxOf { it.value })
     }
 
     // -------------------------
@@ -671,22 +760,40 @@ class GameManagerTest {
     }
 
     @Test
-    fun mulliganWorksOnAHalfPlayedRow() {
-        val m3 = monster(3)
-        val m4 = monster(4)
-        val m5 = monster(5)
-        val a = weapon(2)
-        val b = shield(2)
-        val c = potion(2)
-        val game = startedGame(monster(2), m3, m4, m5, a, b, c)
-        game.playCard(0, PlayTarget.HERO) // HP 18
+    fun mulliganIsRefusedOnceARowCardIsPlayed() {
+        val deck = listOf(monster(2), shield(3), potion(2), monster(5), weapon(2), shield(2), potion(2))
+        for (target in listOf(PlayTarget.HERO, PlayTarget.LEFT_HAND, PlayTarget.BACKPACK)) {
+            val game = startedGame(*deck.toTypedArray())
+            val index = if (target == PlayTarget.HERO) 0 else 1 // monster on hero, shield elsewhere
+            assertTrue(game.canMulligan())
 
-        assertTrue(game.mulligan())
+            assertTrue(game.playCard(index, target))
 
-        // the 3 deck cards come first, then the first leftover comes straight back
-        assertEquals(listOf(a, b, c, m3), game.room)
-        assertEquals(listOf(m4, m5), game.context.deck.cards)
-        assertEquals(15, game.player.health)
+            assertFalse("after playing to $target", game.canMulligan())
+            assertFalse(game.mulligan())
+            assertEquals(3, game.room.count { it != null })
+        }
+    }
+
+    @Test
+    fun mulliganIsRefusedAfterAttackingARowMonsterEvenIfItSurvives() {
+        val game = startedGame(monster(9), monster(2), monster(3), monster(4), monster(5))
+        game.player.leftHand = weapon(2)
+
+        game.attack(HandSlot.LEFT, 0) // the monster survives at 7, so the row is still full
+
+        assertTrue(game.context.room.isFull())
+        assertFalse(game.canMulligan())
+    }
+
+    @Test
+    fun movingTheBackpackCardDoesNotCommitToTheRoom() {
+        val game = startedGame(monster(2), monster(3), monster(4), monster(5), monster(6))
+        game.player.backpack = shield(3) // stored in an earlier room
+
+        assertTrue(game.moveBackpackToHand(HandSlot.LEFT))
+
+        assertTrue(game.canMulligan())
     }
 
     @Test

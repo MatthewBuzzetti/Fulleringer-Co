@@ -32,8 +32,15 @@ class GameState {
     // true when the run ended because the player got through the whole deck
     var isVictory: Boolean = false
 
+    // gold this run paid out, set when the game ends (see GameManager.endGame)
+    var goldEarned: Int = 0
+
     // true after a mulligan until the next room is cleared (it can't be used twice in a row)
     var usedMulliganThisRoom: Boolean = false
+
+    // true once the player has played a card from the current row or attacked one of its
+    // monsters: they've entered the room, so they can't mulligan it any more
+    var enteredRoom: Boolean = false
     var mulligansUsed: Int = 0
 
     var currentDamagedMonsterId: String? = null
