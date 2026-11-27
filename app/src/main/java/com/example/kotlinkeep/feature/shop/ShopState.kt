@@ -6,8 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.kotlinkeep.core.model.ShopItem
 import com.example.kotlinkeep.data.FakeShopRelics
+import com.example.kotlinkeep.data.FirestoreRepository
 import com.example.kotlinkeep.data.ShopStorage
 import com.example.kotlinkeep.data.User
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Result of trying to buy a relic in the shop.
@@ -21,29 +26,52 @@ enum class PurchaseResult {
 /**
  * Holds one signed-in account's gold and owned relics, and the shop purchase rule.
  *
- * The values start from the account's record in the dummy user database and, when something
- * was saved on this device, from [ShopStorage]. A successful purchase updates the account,
- * the local save, and this state together, so the relic selection later sees the same data.
+ * The values start from the account's record in Firestore (falling back to what was saved on
+ * this device) and every change is written back to both the database and the local save, so the
+ * wallet and the bought relics follow the account rather than just this device.
  *
- * @param user The signed-in dummy account that owns this wallet.
+ * Relics in the database may be stored by id or by display name, so owned entries are turned
+ * into shop item ids when this state is created.
+ *
+ * @param user The signed-in account that owns this wallet.
  * @param storage Local store for this account's wallet and relics; null keeps it in memory.
  * @param items The relics sold in the shop.
+ * @param repository Firestore repository for the users collection; null keeps changes local.
+ * @param scope Scope the database writes run on (the composition scope in the app).
  */
 class ShopState(
     private val user: User,
     private val storage: ShopStorage? = null,
-    val items: List<ShopItem> = FakeShopRelics.items
+    val items: List<ShopItem> = FakeShopRelics.items,
+    private val repository: FirestoreRepository? = null,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    /**
+     * True when [user] was successfully read from Firestore, which makes the database values the
+     * source of truth. When the read failed (offline), the wallet saved on this device is used
+     * as the fallback instead.
+     */
+    private val loadedFromDatabase: Boolean = false
 ) {
-    var gold by mutableStateOf(storage?.loadGold() ?: user.gold)
+    var gold by mutableStateOf(if (loadedFromDatabase) user.gold else storage?.loadGold() ?: user.gold)
         private set
 
-    var ownedItemIds by mutableStateOf(storage?.loadOwnedItemIds() ?: user.relics.toSet())
+    var ownedItemIds by mutableStateOf(
+        if (loadedFromDatabase) {
+            toItemIds(user.relics)
+        } else {
+            storage?.loadOwnedItemIds() ?: toItemIds(user.relics)
+        }
+    )
         private set
 
     init {
-        // The dummy account mirrors whatever was saved on this device.
+        // The account mirrors whatever was loaded, so the rest of the app sees the same values.
         user.gold = gold
         user.relics = ownedItemIds.toList()
+
+        // The device save caches the database values, so an offline launch has something to use.
+        storage?.saveGold(gold)
+        storage?.saveOwnedItemIds(ownedItemIds)
     }
 
     /** Relics already bought, ready to be offered in the adventure relic selection. */
@@ -58,7 +86,7 @@ class ShopState(
 
     /**
      * Adds gold the player earned in a run (see GameManager.endGame) to this account, and saves
-     * it on the device like a purchase does.
+     * it on the device and in the database like a purchase does.
      */
     fun earnGold(amount: Int) {
         if (amount <= 0) return
@@ -66,6 +94,7 @@ class ShopState(
         gold += amount
         user.gold = gold
         storage?.saveGold(gold)
+        saveToDatabase()
     }
 
     /**
@@ -83,14 +112,55 @@ class ShopState(
         gold -= item.price
         ownedItemIds = ownedItemIds + item.id
 
-        // Keep the dummy account and the device save in sync with the purchase.
+        // Keep the account, the device save and the database in sync with the purchase.
         user.gold = gold
         user.relics = ownedItemIds.toList()
         storage?.saveGold(gold)
         storage?.saveOwnedItemIds(ownedItemIds)
+        saveToDatabase()
 
         return PurchaseResult.PURCHASED
     }
+
+    /**
+     * Writes the gold and the owned relics to the signed-in user's document in Firestore.
+     *
+     * The document is created when it does not exist yet (for example an account made outside
+     * the app), so a purchase is never silently dropped.
+     */
+    private fun saveToDatabase() {
+        val repository = repository ?: return
+        if (user.username.isBlank()) return
+
+        val savedUser = user.copy(gold = gold, relics = relicNames())
+        scope.launch {
+            val updated = repository.updateUserGold(savedUser.username, savedUser.gold) &&
+                repository.updateUserRelics(savedUser.username, savedUser.relics)
+            if (!updated) {
+                repository.saveUser(savedUser)
+            }
+        }
+    }
+
+    /**
+     * The owned relics in the format the user documents use: display names, in shop order.
+     * Entries that do not belong to the shop catalogue are kept unchanged.
+     */
+    private fun relicNames(): List<String> =
+        ownedItemIds.map { id -> items.firstOrNull { it.id == id }?.name ?: id }
+
+    /** Turns stored owned relics (ids or display names) into shop item ids. */
+    private fun toItemIds(entries: List<String>): Set<String> =
+        entries.mapNotNull { entry ->
+            val clean = entry.trim()
+            if (clean.isEmpty()) {
+                null
+            } else {
+                items.firstOrNull {
+                    it.id.equals(clean, ignoreCase = true) || it.name.equals(clean, ignoreCase = true)
+                }?.id ?: clean
+            }
+        }.toSet()
 }
 
 /**

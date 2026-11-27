@@ -166,14 +166,21 @@ class FirestoreRepository(
     /**
      * Fetches a single user by username.
      */
-    suspend fun findByUsername(username: String): User? {
+    suspend fun findByUsername(username: String): User? = findUserResult(username).getOrNull()
+
+    /**
+     * Fetches a single user by username while keeping "no such user" apart from a failed read:
+     * a successful result holding null means the document does not exist, while a failure means
+     * the database could not be reached (for example the device is offline).
+     */
+    suspend fun findUserResult(username: String): Result<User?> {
         return try {
             val docId = username.trim().lowercase()
-            if (docId.isEmpty()) return null
+            if (docId.isEmpty()) return Result.success(null)
             val doc = usersCollection.document(docId).get().await()
-            if (doc.exists()) doc.toUserSafe() else null
+            Result.success(if (doc.exists()) doc.toUserSafe() else null)
         } catch (e: Exception) {
-            null
+            Result.failure(e)
         }
     }
 

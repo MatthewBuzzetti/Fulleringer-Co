@@ -45,20 +45,33 @@ import kotlinx.coroutines.launch
 fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     val navController = rememberNavController()
     val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
 
     val userProvider = LocalUserProvider.current
     var user by remember { mutableStateOf<User?>(null) }
+    // True once the account was read from Firestore. A failed read (offline) lets the shop fall
+    // back to the wallet saved on this device instead.
+    var loadedFromDatabase by remember { mutableStateOf(false) }
 
     // Fetch user details from Firestore
     LaunchedEffect(username) {
-        user = userProvider.firestoreRepository.findByUsername(username)
-            ?: User(username = username, displayName = username)
+        val storedUser = userProvider.firestoreRepository.findUserResult(username)
+        loadedFromDatabase = storedUser.isSuccess
+        user = storedUser.getOrNull() ?: User(username = username, displayName = username)
     }
 
     // The player's wallet lives here (above both the home tabs and the gameplay screen) so the
     // shop and the adventure screen read it, and a finished run can pay gold into it.
-    val shopState = remember(user) {
-        user?.let { ShopState(user = it, storage = ShopStorage(context, it.username)) }
+    val shopState = remember(user, loadedFromDatabase) {
+        user?.let {
+            ShopState(
+                user = it,
+                storage = ShopStorage(context, it.username),
+                repository = userProvider.firestoreRepository,
+                scope = scope,
+                loadedFromDatabase = loadedFromDatabase
+            )
+        }
     }
 
     CompositionLocalProvider(LocalShopState provides shopState) {
