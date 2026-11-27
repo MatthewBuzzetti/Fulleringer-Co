@@ -19,10 +19,11 @@ import androidx.compose.ui.unit.sp
 /**
  * App settings.
  *
+ * @param displayName the signed-in account's display name, shown under the title
  * @param onSignOut callback triggered when the user taps Sign Out
  */
 @Composable
-fun SettingsScreen(onSignOut: () -> Unit = {}) {
+fun SettingsScreen(displayName: String, onSignOut: () -> Unit = {}) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -33,6 +34,13 @@ fun SettingsScreen(onSignOut: () -> Unit = {}) {
         Text(
             text = "Settings",
             fontSize = 28.sp,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        Text(
+            text = "Signed in as $displayName",
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 32.dp)
         )
 

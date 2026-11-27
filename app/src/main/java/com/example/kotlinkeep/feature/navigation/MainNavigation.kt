@@ -95,7 +95,18 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
 
     CompositionLocalProvider(LocalShopState provides shopState) {
         NavHost(navController = navController, startDestination = "home") {
-            composable("home") { HomeTabs(navController, onSignOut) }
+            composable("home") {
+                // the player's own name, falling back to the account until the profile loads
+                HomeTabs(
+                    navController = navController,
+                    displayName = playerName(
+                        authName = userProvider.authRepository.currentUser?.displayName,
+                        storedName = account?.user?.displayName,
+                        username = username
+                    ),
+                    onSignOut = onSignOut
+                )
+            }
             composable(
                 route = "$GAMEPLAY_ROUTE?$RELICS_ARG={$RELICS_ARG}",
                 arguments = listOf(
@@ -117,6 +128,16 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     }
 }
 
+/**
+ * The name shown for the signed-in player: the Firebase profile name first (set when the account
+ * was created), then the name saved in Firestore, and the username as a last resort. Anything with
+ * an "@" in it is an email address and is skipped, so the settings page never greets you by email.
+ */
+private fun playerName(authName: String?, storedName: String?, username: String): String =
+    listOf(authName, storedName)
+        .firstOrNull { !it.isNullOrBlank() && '@' !in it }
+        ?: username.substringBefore("@")
+
 private const val GAMEPLAY_ROUTE = "gameplay"
 private const val RELICS_ARG = "relics"
 
@@ -134,7 +155,7 @@ private fun parseRelicIds(value: String): List<String?> =
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeTabs(navController: NavController, onSignOut: () -> Unit) {
+private fun HomeTabs(navController: NavController, displayName: String, onSignOut: () -> Unit) {
     val pagerState = rememberPagerState(initialPage = 2) { 5 }
     val scope = rememberCoroutineScope()
     val shopState = LocalShopState.current // provided by MainNavigation
@@ -184,7 +205,7 @@ private fun HomeTabs(navController: NavController, onSignOut: () -> Unit) {
                     1 -> HowToPlayScreen()
                     2 -> AdventureScreen(navController)
                     3 -> AboutUsScreen()
-                    4 -> SettingsScreen(onSignOut = onSignOut)
+                    4 -> SettingsScreen(displayName = displayName, onSignOut = onSignOut)
                 }
             }
         }
