@@ -11,7 +11,9 @@ import com.example.kotlinkeep.data.ShopStorage
 import com.example.kotlinkeep.data.User
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -29,6 +31,10 @@ enum class PurchaseResult {
  * The values start from the account's record in Firestore (falling back to what was saved on
  * this device) and every change is written back to both the database and the local save, so the
  * wallet and the bought relics follow the account rather than just this device.
+ *
+ * A change made while the database cannot be reached is marked as pending on the device and
+ * pushed again until it gets through, so the next database read never throws it away. Once the
+ * write lands the database is the source of truth again.
  *
  * Relics in the database may be stored by id or by display name, so owned entries are turned
  * into shop item ids when this state is created.
@@ -52,14 +58,27 @@ class ShopState(
      */
     private val loadedFromDatabase: Boolean = false
 ) {
-    var gold by mutableStateOf(if (loadedFromDatabase) user.gold else storage?.loadGold() ?: user.gold)
+    /** True while this device holds wallet changes the database has not accepted yet. */
+    private var hasPendingSync = storage?.loadPendingSync() ?: false
+
+    private var syncJob: Job? = null
+
+    var gold by mutableStateOf(
+        when {
+            // An unsynced wallet is newer than the database copy, so it is kept and pushed.
+            hasPendingSync -> storage?.loadGold() ?: user.gold
+            loadedFromDatabase -> user.gold
+            else -> storage?.loadGold() ?: user.gold
+        }
+    )
         private set
 
     var ownedItemIds by mutableStateOf(
-        if (loadedFromDatabase) {
-            toItemIds(user.relics)
-        } else {
-            storage?.loadOwnedItemIds() ?: toItemIds(user.relics)
+        when {
+            // Unsynced purchases are kept, together with whatever the database already has.
+            hasPendingSync -> storage?.loadOwnedItemIds().orEmpty() + toItemIds(user.relics)
+            loadedFromDatabase -> toItemIds(user.relics)
+            else -> storage?.loadOwnedItemIds() ?: toItemIds(user.relics)
         }
     )
         private set
@@ -72,6 +91,11 @@ class ShopState(
         // The device save caches the database values, so an offline launch has something to use.
         storage?.saveGold(gold)
         storage?.saveOwnedItemIds(ownedItemIds)
+
+        // Changes that never reached the database are pushed again instead of being dropped.
+        if (hasPendingSync) {
+            startDatabaseSync()
+        }
     }
 
     /** Relics already bought, ready to be offered in the adventure relic selection. */
@@ -123,23 +147,54 @@ class ShopState(
     }
 
     /**
-     * Writes the gold and the owned relics to the signed-in user's document in Firestore.
+     * Marks the wallet as changed on this device and starts writing it to Firestore.
+     *
+     * The pending mark is saved before the write starts, so a change outlives an unreachable
+     * database (or the app closing) and is pushed again instead of being overwritten by the next
+     * database read.
+     */
+    private fun saveToDatabase() {
+        if (repository == null || user.username.isBlank()) return
+
+        hasPendingSync = true
+        storage?.savePendingSync(true)
+        startDatabaseSync()
+    }
+
+    /**
+     * Pushes pending changes to Firestore, retrying until the write gets through. The pending
+     * mark is cleared only after a successful write, so the database is not treated as the
+     * source of truth while changes are still waiting.
+     */
+    private fun startDatabaseSync() {
+        val repository = repository ?: return
+        if (syncJob?.isActive == true) return
+
+        syncJob = scope.launch {
+            while (hasPendingSync) {
+                if (pushWallet(repository)) {
+                    hasPendingSync = false
+                    storage?.savePendingSync(false)
+                } else {
+                    delay(RETRY_DELAY_MS)
+                }
+            }
+        }
+    }
+
+    /**
+     * Writes the current gold and owned relics to the signed-in user's document in Firestore.
      *
      * The document is created when it does not exist yet (for example an account made outside
      * the app), so a purchase is never silently dropped.
+     *
+     * @return true once the database holds this wallet.
      */
-    private fun saveToDatabase() {
-        val repository = repository ?: return
-        if (user.username.isBlank()) return
-
+    private suspend fun pushWallet(repository: FirestoreRepository): Boolean {
         val savedUser = user.copy(gold = gold, relics = relicNames())
-        scope.launch {
-            val updated = repository.updateUserGold(savedUser.username, savedUser.gold) &&
-                repository.updateUserRelics(savedUser.username, savedUser.relics)
-            if (!updated) {
-                repository.saveUser(savedUser)
-            }
-        }
+        val updated = repository.updateUserGold(savedUser.username, savedUser.gold) &&
+            repository.updateUserRelics(savedUser.username, savedUser.relics)
+        return updated || repository.saveUser(savedUser)
     }
 
     /**
@@ -161,6 +216,11 @@ class ShopState(
                 }?.id ?: clean
             }
         }.toSet()
+
+    private companion object {
+        /** How long to wait before pushing pending changes again after a failed write. */
+        const val RETRY_DELAY_MS = 10_000L
+    }
 }
 
 /**
