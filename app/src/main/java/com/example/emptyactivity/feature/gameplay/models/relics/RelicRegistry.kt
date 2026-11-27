@@ -347,6 +347,7 @@ object RelicRegistry {
             "healing_potion", "healing_relic" -> R.drawable.relic_healing_potion
             "shield_of_valor" -> R.drawable.relic_shield_of_valor
             "smoke_bomb" -> R.drawable.relic_smoke_bomb
+            "lucky_pebble" -> R.drawable.relic_lucky_pebble
             else -> R.drawable.relic_unknown
         }
     }
