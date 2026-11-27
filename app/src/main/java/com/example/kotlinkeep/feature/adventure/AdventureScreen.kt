@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.feature.adventure
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -19,10 +21,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import com.example.kotlinkeep.R
 import com.example.kotlinkeep.core.model.ShopItem
 import com.example.kotlinkeep.core.ui.TextMuted
 import com.example.kotlinkeep.core.ui.TextWhite
@@ -63,17 +73,46 @@ fun AdventureScreen(
         selectedIds = updated
     }
 
-    Box(
-        modifier = Modifier.fillMaxSize()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
     ) {
+        // Upper Wall & Door Section (Brick Wall + Centered Door)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1.2f)
+                .clipToBounds()
+        ) {
+            Image(
+                painter = painterResource(R.drawable.brick_wall),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            Image(
+                painter = painterResource(R.drawable.door),
+                contentDescription = "Dungeon Door",
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.BottomCenter,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset(y = 70.dp)
+                    .align(Alignment.BottomCenter)
+            )
+        }
+
+        // Lower Section on Black Background
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.BottomCenter)
                 .padding(
                     start = 24.dp,
                     end = 24.dp,
-                    bottom = 120.dp
+                    top = 16.dp,
+                    bottom = 100.dp
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -150,3 +189,10 @@ fun AdventureScreen(
         )
     }
 }
+
+@Preview(showBackground = true)
+@Composable
+fun AdventureScreenPreview() {
+    AdventureScreen(navController = rememberNavController())
+}
+
