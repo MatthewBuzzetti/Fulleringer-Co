@@ -221,8 +221,8 @@ object RelicRegistry {
     fun createDefaultEffect(trigger: RelicTrigger, description: String): (GameContext) -> Unit {
         val amount = Regex("(\\d+)").find(description)?.value?.toInt() ?: 1
         val isDamage = description.contains("cost", ignoreCase = true) ||
-                       description.contains("damage", ignoreCase = true) ||
-                       description.contains("lose", ignoreCase = true)
+            description.contains("damage", ignoreCase = true) ||
+            description.contains("lose", ignoreCase = true)
         return { context ->
             if (isDamage) {
                 context.player.takeDamage(amount)
