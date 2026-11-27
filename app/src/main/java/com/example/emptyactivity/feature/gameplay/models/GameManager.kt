@@ -199,18 +199,17 @@ class GameManager(
             context.room.cards.getOrNull(roomIndex) is Monster
     }
 
-    // The weapon in handSlot hits the monster at roomIndex. Both lose the other's value:
-    // - weapon stronger: the monster is defeated and the weapon loses the monster's value
-    // - monster stronger: the weapon is used up and the monster stays in the room, weakened
-    // - equal: both are gone
-    // Anything that reaches 0 disappears. A defeated monster counts toward clearing the room.
+    // The weapon in handSlot hits the monster at roomIndex once, then it's gone (weapons are
+    // single-use). The monster loses the weapon's value:
+    // - weapon at least as strong: the monster is defeated (counts toward clearing the room)
+    // - monster stronger: the monster stays in the room, weakened
     // Returns false (and changes nothing) if the attack is not allowed.
     fun attack(handSlot: HandSlot, roomIndex: Int): Boolean {
         if (!canAttack(handSlot, roomIndex)) return false
         val weapon = context.player.cardIn(handSlot) as? Weapon ?: return false
         val monster = context.room.cards[roomIndex] as? Monster ?: return false
 
-        context.player.setCardIn(handSlot, weapon.weakenedBy(monster.value))
+        context.player.setCardIn(handSlot, null) // used up
         context.gameState.damageDone += minOf(weapon.value, monster.value)
 
         val survivor = monster.weakenedBy(weapon.value)
