@@ -109,14 +109,14 @@ class GameManagerTest {
     // -------------------------
 
     @Test
-    fun strongerWeaponDefeatsTheMonsterAndLosesItsValue() {
+    fun strongerWeaponDefeatsTheMonsterAndIsUsedUp() {
         val game = startedGame(weapon(7), monster(3), monster(2), monster(2))
         game.playCard(0, PlayTarget.LEFT_HAND)
 
         assertTrue(game.attack(HandSlot.LEFT, 1))
 
         assertNull(game.room[1])
-        assertEquals(4, game.player.leftHand?.value)
+        assertNull(game.player.leftHand) // single-use, even with value left over
         assertEquals(1, game.state.enemiesKilled)
         assertEquals(3, game.state.damageDone)
         assertEquals(20, game.player.health)
@@ -177,21 +177,34 @@ class GameManagerTest {
     fun defeatingAMonsterCanClearTheRoom() {
         val game = startedGame(
             weapon(10),
+            weapon(10),
             monster(2),
             monster(3),
-            monster(4),
             monster(5),
             monster(6),
             monster(7)
         )
         game.playCard(0, PlayTarget.LEFT_HAND)
-        game.attack(HandSlot.LEFT, 1)
+        game.playCard(1, PlayTarget.RIGHT_HAND)
 
         game.attack(HandSlot.LEFT, 2) // 3rd card out -> room cleared and refilled
 
         assertTrue(game.context.room.isFull())
-        assertEquals(5, game.player.leftHand?.value)
-        assertEquals(2, game.state.enemiesKilled)
+        assertNull(game.player.leftHand)
+        assertEquals(10, game.player.rightHand?.value)
+        assertEquals(1, game.state.enemiesKilled)
+    }
+
+    @Test
+    fun aWeaponCanOnlyAttackOnce() {
+        val game = startedGame(weapon(10), monster(2), monster(3), monster(4), monster(5))
+        game.playCard(0, PlayTarget.LEFT_HAND)
+
+        assertTrue(game.attack(HandSlot.LEFT, 1))
+
+        assertFalse(game.canAttack(HandSlot.LEFT, 2))
+        assertFalse(game.attack(HandSlot.LEFT, 2))
+        assertEquals(3, game.room[2]?.value)
     }
 
     @Test
