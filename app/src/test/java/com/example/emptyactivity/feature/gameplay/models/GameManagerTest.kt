@@ -46,15 +46,88 @@ class GameManagerTest {
     }
 
     @Test
-    fun weaponsAndShieldsCanOnlyGoIntoEmptyHands() {
+    fun weaponsAndShieldsGoIntoHandsNotOnTheHero() {
         val game = startedGame(weapon(2), shield(2), weapon(3), monster(2))
 
         assertFalse(game.canPlay(0, PlayTarget.HERO))
         assertTrue(game.playCard(0, PlayTarget.LEFT_HAND))
+        assertTrue(game.player.leftHand is Weapon)
+    }
 
-        // left hand is now taken
-        assertFalse(game.canPlay(1, PlayTarget.LEFT_HAND))
-        assertTrue(game.canPlay(1, PlayTarget.RIGHT_HAND))
+    // -------------------------
+    // Replacing a held weapon or shield
+    // -------------------------
+
+    @Test
+    fun aRowCardReplacesAHeldWeaponOrShield() {
+        val game = startedGame(weapon(2), shield(5), weapon(7), monster(2), monster(3))
+        game.playCard(0, PlayTarget.LEFT_HAND) // Dagger-like weapon in the left hand
+
+        assertTrue(game.playCard(1, PlayTarget.LEFT_HAND)) // shield replaces it
+        assertEquals(5, game.player.leftHand?.value)
+        assertTrue(game.player.leftHand is Shield)
+
+        assertTrue(game.playCard(2, PlayTarget.LEFT_HAND)) // weapon replaces the shield
+        assertEquals(7, game.player.leftHand?.value)
+        assertTrue(game.player.leftHand is Weapon)
+    }
+
+    @Test
+    fun aPotionCanReplaceAHeldWeaponAndIsDrunk() {
+        val game = startedGame(weapon(2), potion(4), monster(2), monster(3), monster(4))
+        game.player.health = 14
+        game.playCard(0, PlayTarget.RIGHT_HAND)
+
+        assertTrue(game.playCard(1, PlayTarget.RIGHT_HAND)) // only 2 cards out, room not cleared
+
+        assertEquals(18, game.player.health)
+        assertTrue((game.player.rightHand as Potion).isSpent)
+    }
+
+    @Test
+    fun aSpentBottleCannotBeReplaced() {
+        val game = startedGame(potion(2), weapon(5), monster(2), monster(3), monster(4))
+        game.playCard(0, PlayTarget.LEFT_HAND) // bottle now blocks the left hand
+
+        assertFalse(game.canPlay(0, PlayTarget.LEFT_HAND))
+        assertFalse(game.playCard(1, PlayTarget.LEFT_HAND))
+        assertTrue((game.player.leftHand as Potion).isSpent)
+    }
+
+    // -------------------------
+    // Gold
+    // -------------------------
+
+    @Test
+    fun winningPaysTheWinBonusPlusGoldPerMonster() {
+        val game = startedGame(monster(2), monster(3), monster(4), monster(5))
+
+        for (i in 0..3) game.playCard(i, PlayTarget.HERO)
+
+        assertTrue(game.state.isVictory)
+        assertEquals(4, game.state.enemiesKilled)
+        assertEquals(GameManager.WIN_GOLD + 4 * GameManager.GOLD_PER_KILL, game.state.goldEarned)
+    }
+
+    @Test
+    fun losingStillPaysGoldPerMonsterDefeated() {
+        val game = startedGame(monster(5), monster(6), monster(20), monster(2), monster(3))
+        game.playCard(0, PlayTarget.HERO)
+        game.playCard(1, PlayTarget.HERO)
+
+        game.playCard(2, PlayTarget.HERO) // the 20 kills the hero, so it doesn't count
+
+        assertTrue(game.state.isGameOver)
+        assertFalse(game.state.isVictory)
+        assertEquals(2 * GameManager.GOLD_PER_KILL, game.state.goldEarned)
+    }
+
+    @Test
+    fun noGoldWhileTheRunIsStillGoing() {
+        val game = startedGame(monster(2), monster(3), monster(4), monster(5), monster(6))
+        game.playCard(0, PlayTarget.HERO)
+
+        assertEquals(0, game.state.goldEarned)
     }
 
     @Test
@@ -580,12 +653,15 @@ class GameManagerTest {
     fun startingDeckHasEveryCardTypeAndUniqueIds() {
         val deck = GameFactory.createStartingDeck()
 
-        assertEquals(38, deck.size)
-        assertEquals(20, deck.count { it is Monster })
-        assertEquals(6, deck.count { it is Weapon })
+        assertEquals(36, deck.size)
+        assertEquals(16, deck.count { it is Monster })
+        assertEquals(8, deck.count { it is Weapon })
         assertEquals(6, deck.count { it is Shield })
         assertEquals(6, deck.count { it is Potion })
         assertEquals(deck.size, deck.map { it.id }.toSet().size)
+        // balance: total monster damage stays well below what the tools can handle
+        assertEquals(92, deck.filterIsInstance<Monster>().sumOf { it.value })
+        assertEquals(12, deck.filterIsInstance<Monster>().maxOf { it.value })
     }
 
     // -------------------------
