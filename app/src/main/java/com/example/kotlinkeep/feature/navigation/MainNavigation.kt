@@ -27,8 +27,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.data.ShopStorage
 import com.example.kotlinkeep.data.User
+import com.example.kotlinkeep.data.UserStats
 import com.example.kotlinkeep.feature.about.AboutUsScreen
 import com.example.kotlinkeep.feature.adventure.AdventureScreen
 import com.example.kotlinkeep.feature.authentication.LocalUserProvider
@@ -66,6 +68,18 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
         }
     }
 
+    // Seed and observe database relics so any new ones created by devs load to all players instantly
+    LaunchedEffect(Unit) {
+        userProvider.firestoreRepository.seedRelicsIfNeeded(RelicRegistry.defaultRelics)
+        userProvider.firestoreRepository.observeRelics()
+            .catch { }
+            .collectLatest { relicMaps ->
+                if (relicMaps.isNotEmpty()) {
+                    RelicRegistry.updateFromMaps(relicMaps)
+                }
+            }
+    }
+
     // The player's wallet lives here (above both the home tabs and the gameplay screen) so the
     // shop and the adventure screen read it, and a finished run can pay gold into it.
     val shopState = remember(account) {
@@ -89,7 +103,10 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
                 // Keep the wallet already loaded; pending changes are pushed on their own.
             }
             .collectLatest { databaseAccount ->
-                if (databaseAccount != null) shop.applyDatabaseAccount(databaseAccount)
+                if (databaseAccount != null) {
+                    account = AccountSource.Database(databaseAccount)
+                    shop.applyDatabaseAccount(databaseAccount)
+                }
             }
     }
 
@@ -99,11 +116,14 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
                 // the player's own name, falling back to the account until the profile loads
                 HomeTabs(
                     navController = navController,
+                    username = username,
                     displayName = playerName(
                         authName = userProvider.authRepository.currentUser?.displayName,
                         storedName = account?.user?.displayName,
                         username = username
                     ),
+                    imageUrl = account?.user?.imageUrl.orEmpty(),
+                    stats = account?.user?.stats ?: UserStats(),
                     onSignOut = onSignOut
                 )
             }
@@ -120,6 +140,32 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
                     relicIds = parseRelicIds(entry.arguments?.getString(RELICS_ARG).orEmpty()),
                     // the gold a finished run earned goes straight into the player's wallet
                     onGoldEarned = { gold -> shopState?.earnGold(gold) },
+                    onRunCompleted = { runStats ->
+                        scope.launch {
+                            // Optimistically update local account stats instantly
+                            account?.user?.let { user ->
+                                val old = user.stats
+                                val newStats = UserStats(
+                                    runsPlayed = old.runsPlayed + 1,
+                                    wins = old.wins + if (runStats.isVictory) 1 else 0,
+                                    losses = old.losses + if (runStats.isVictory) 0 else 1,
+                                    enemiesKilled = old.enemiesKilled + runStats.enemiesKilled,
+                                    potionsUsed = old.potionsUsed + runStats.potionsUsed,
+                                    damageDone = old.damageDone + runStats.damageDone,
+                                    damageTaken = old.damageTaken + runStats.damageTaken,
+                                    healthHealed = old.healthHealed + runStats.healthHealed,
+                                    mulligansUsed = old.mulligansUsed + runStats.mulligansUsed
+                                )
+                                val updatedUser = user.copy(stats = newStats)
+                                account = when (account) {
+                                    is AccountSource.Database -> AccountSource.Database(updatedUser)
+                                    is AccountSource.Offline -> AccountSource.Offline(updatedUser)
+                                    null -> null
+                                }
+                            }
+                            userProvider.firestoreRepository.recordRunStats(username, runStats)
+                        }
+                    },
                     // after a run, go back to the adventure screen to pick relics again
                     onRunOver = { navController.popBackStack() }
                 )
@@ -143,7 +189,7 @@ private const val RELICS_ARG = "relics"
 
 /**
  * Route that starts a run with the relics picked on the adventure screen.
- * Each slot is written in order, empty slots as nothing, e.g. "gameplay?relics=lucky_coin,,smoke_bomb".
+ * Each slot is written in order, empty slots as nothing, e.g. "gameplay?relics=lucky_coin, smoke_bomb".
  * Relic ids are plain snake_case words, so they're safe to put in the route as they are.
  */
 fun gameplayRoute(relicIds: List<String?>): String =
@@ -155,7 +201,14 @@ private fun parseRelicIds(value: String): List<String?> =
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeTabs(navController: NavController, displayName: String, onSignOut: () -> Unit) {
+private fun HomeTabs(
+    navController: NavController,
+    username: String,
+    displayName: String,
+    imageUrl: String,
+    stats: UserStats,
+    onSignOut: () -> Unit
+) {
     val pagerState = rememberPagerState(initialPage = 2) { 5 }
     val scope = rememberCoroutineScope()
     val shopState = LocalShopState.current // provided by MainNavigation
@@ -205,7 +258,13 @@ private fun HomeTabs(navController: NavController, displayName: String, onSignOu
                     1 -> HowToPlayScreen()
                     2 -> AdventureScreen(navController)
                     3 -> AboutUsScreen()
-                    4 -> SettingsScreen(displayName = displayName, onSignOut = onSignOut)
+                    4 -> SettingsScreen(
+                        displayName = displayName,
+                        username = username,
+                        imageUrl = imageUrl,
+                        stats = stats,
+                        onSignOut = onSignOut
+                    )
                 }
             }
         }

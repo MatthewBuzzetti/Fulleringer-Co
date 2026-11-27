@@ -62,6 +62,7 @@ private val SHORT_SCREEN_HEIGHT = 700.dp
 fun MainGameplayScreen(
     relicIds: List<String?> = emptyList(),
     onGoldEarned: (Int) -> Unit = {},
+    onRunCompleted: (RunStats) -> Unit = {},
     onRunOver: () -> Unit = {},
     viewModel: GameplayViewModel = viewModel { GameplayViewModel(relicIds) }
 ) {
@@ -70,6 +71,9 @@ fun MainGameplayScreen(
     LaunchedEffect(isGameOver) {
         val gold = viewModel.collectGold()
         if (gold > 0) onGoldEarned(gold)
+
+        val stats = viewModel.collectRunStats()
+        if (stats != null) onRunCompleted(stats)
     }
 
     MainGameplayContent(

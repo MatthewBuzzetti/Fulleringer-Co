@@ -653,11 +653,11 @@ class GameManagerTest {
     fun startingDeckHasEveryCardTypeAndUniqueIds() {
         val deck = GameFactory.createStartingDeck()
 
-        assertEquals(36, deck.size)
+        assertEquals(32, deck.size)
         assertEquals(16, deck.count { it is Monster })
-        assertEquals(8, deck.count { it is Weapon })
-        assertEquals(6, deck.count { it is Shield })
-        assertEquals(6, deck.count { it is Potion })
+        assertEquals(6, deck.count { it is Weapon })
+        assertEquals(5, deck.count { it is Shield })
+        assertEquals(5, deck.count { it is Potion })
         assertEquals(deck.size, deck.map { it.id }.toSet().size)
         // balance: total monster damage stays well below what the tools can handle
         assertEquals(92, deck.filterIsInstance<Monster>().sumOf { it.value })

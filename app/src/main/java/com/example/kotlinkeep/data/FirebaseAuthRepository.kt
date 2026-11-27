@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.data
 
+import androidx.core.net.toUri
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -70,6 +71,39 @@ class FirebaseAuthRepository(
                 user.updateProfile(profileUpdates).await()
             }
             Result.success(user)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Updates the current Firebase user's display name and/or photo URL.
+     */
+    suspend fun updateProfile(displayName: String? = null, photoUrl: String? = null): Result<Unit> {
+        return try {
+            val user = auth.currentUser ?: return Result.failure(Exception("No user logged in"))
+            val builder = UserProfileChangeRequest.Builder()
+            if (displayName != null) {
+                builder.setDisplayName(displayName.trim())
+            }
+            if (photoUrl != null) {
+                builder.setPhotoUri(if (photoUrl.isBlank()) null else photoUrl.trim().toUri())
+            }
+            user.updateProfile(builder.build()).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Updates the current Firebase user's password.
+     */
+    suspend fun updatePassword(newPassword: String): Result<Unit> {
+        return try {
+            val user = auth.currentUser ?: return Result.failure(Exception("No user logged in"))
+            user.updatePassword(newPassword.trim()).await()
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }

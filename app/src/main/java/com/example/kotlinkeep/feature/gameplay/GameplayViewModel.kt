@@ -14,6 +14,20 @@ import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.core.model.SlotId
 
 /**
+ * Summary of statistics recorded at the end of a single run.
+ */
+data class RunStats(
+    val isVictory: Boolean = false,
+    val enemiesKilled: Int = 0,
+    val potionsUsed: Int = 0,
+    val damageDone: Int = 0,
+    val damageTaken: Int = 0,
+    val healthHealed: Int = 0,
+    val mulligansUsed: Int = 0,
+    val goldEarned: Int = 0
+)
+
+/**
  * A read-only snapshot of the run that the gameplay screen draws from.
  *
  * @property room the four room cells; null means that cell is empty
@@ -35,12 +49,24 @@ data class GameUiState(
     val isGameOver: Boolean,
     val isVictory: Boolean,
     val canMulligan: Boolean = false,
-    val goldEarned: Int = 0
+    val goldEarned: Int = 0,
+    val runStats: RunStats = RunStats()
 )
 
 /** Copies the current game data into a [GameUiState]. */
 fun GameManager.toUiState(): GameUiState {
     val player = context.player
+    val gs = context.gameState
+    val stats = RunStats(
+        isVictory = gs.isVictory,
+        enemiesKilled = gs.enemiesKilled,
+        potionsUsed = gs.potionsUsed,
+        damageDone = gs.damageDone,
+        damageTaken = gs.damageTaken,
+        healthHealed = gs.healthHealed,
+        mulligansUsed = gs.mulligansUsed,
+        goldEarned = gs.goldEarned
+    )
     return GameUiState(
         hp = player.health,
         maxHp = player.maxHealth,
@@ -49,11 +75,12 @@ fun GameManager.toUiState(): GameUiState {
         rightHand = player.rightHand,
         backpack = player.backpack,
         deckCount = context.deck.size,
-        enemiesKilled = context.gameState.enemiesKilled,
-        isGameOver = context.gameState.isGameOver,
-        isVictory = context.gameState.isVictory,
+        enemiesKilled = gs.enemiesKilled,
+        isGameOver = gs.isGameOver,
+        isVictory = gs.isVictory,
         canMulligan = canMulligan(),
-        goldEarned = context.gameState.goldEarned
+        goldEarned = gs.goldEarned,
+        runStats = stats
     )
 }
 
@@ -154,6 +181,7 @@ class GameplayViewModel(
     }
 
     private var goldCollected = false
+    private var statsCollected = false
 
     /**
      * The gold this run earned, handed out only once (so it isn't paid twice if the screen is
@@ -163,5 +191,14 @@ class GameplayViewModel(
         if (!uiState.isGameOver || goldCollected) return 0
         goldCollected = true
         return uiState.goldEarned
+    }
+
+    /**
+     * Collects the detailed run statistics once upon game over.
+     */
+    fun collectRunStats(): RunStats? {
+        if (!uiState.isGameOver || statsCollected) return null
+        statsCollected = true
+        return uiState.runStats
     }
 }
