@@ -1,6 +1,7 @@
 package com.example.kotlinkeep.feature.tutorial
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,8 +28,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.kotlinkeep.R
+import com.example.kotlinkeep.core.ui.DarkBackground
 import com.example.kotlinkeep.core.ui.TealFrame
-
+import androidx.compose.foundation.background
+import com.example.kotlinkeep.core.ui.DarkBackground
 @Composable
 fun HowToPlayScreen(
     modifier: Modifier = Modifier,
@@ -80,6 +83,7 @@ fun HowToPlayScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(DarkBackground.copy(alpha = 0.85f))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween

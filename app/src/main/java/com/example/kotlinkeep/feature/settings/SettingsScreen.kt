@@ -59,6 +59,8 @@ import coil.compose.AsyncImage
 import com.example.kotlinkeep.data.UserStats
 import com.example.kotlinkeep.feature.authentication.LocalUserProvider
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.background
+import com.example.kotlinkeep.core.ui.DarkBackground
 
 /**
  * App settings page allowing users to change display name, profile picture, and password,
@@ -113,6 +115,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(DarkBackground.copy(alpha = 0.85f))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
