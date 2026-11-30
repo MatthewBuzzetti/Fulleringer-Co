@@ -17,85 +17,17 @@ object RelicRegistry {
 
     val defaultRelics = listOf(
         Relic(
-            id = "sacrificial_chalice",
-            name = "Sacrificial Chalice",
-            description = "Costs 1 health when the run starts.",
-            imageRes = R.drawable.relic_golden_chalice,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_GAME_START,
-            effect = { context -> context.player.takeDamage(1) }
-        ),
-        Relic(
-            id = "rangers_bow",
-            name = "Ranger's Bow",
-            description = "Heals 1 health at the start of each turn.",
-            imageRes = R.drawable.relic_rangers_bow,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_TURN_START,
-            effect = { context -> context.player.heal(1) }
-        ),
-        Relic(
-            id = "helpful_robot",
-            name = "Helpful Robot",
-            description = "Heals 1 health at the end of each turn.",
-            imageRes = R.drawable.relic_helpful_robot,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_TURN_END,
-            effect = { context -> context.player.heal(1) }
-        ),
-        Relic(
             id = "flame_sword",
             name = "Flame Sword",
-            description = "Heals 1 health whenever you play a card.",
+            description = "Heal 1 health every 3 cards played.",
             imageRes = R.drawable.relic_flame_sword,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_CARD_PLAYED,
-            effect = { context -> context.player.heal(1) }
-        ),
-        Relic(
-            id = "crystal_orb",
-            name = "Crystal Orb",
-            description = "Costs 1 health when you enter the dungeon.",
-            imageRes = R.drawable.relic_crystal_orb,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_DUNGEON_ENTER,
-            effect = { context -> context.player.takeDamage(1) }
-        ),
-        Relic(
-            id = "thorned_whip",
-            name = "Thorned Whip",
-            description = "Heals 2 health whenever a monster is defeated.",
-            imageRes = R.drawable.relic_thorned_whip,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_ENEMY_DEFEATED,
-            effect = { context -> context.player.heal(2) }
-        ),
-        Relic(
-            id = "amulet_of_protection",
-            name = "Amulet of Protection",
-            description = "Heals 1 health after you take damage.",
-            imageRes = R.drawable.relic_amulet_of_protection,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_DAMAGE_TAKEN,
-            effect = { context -> context.player.heal(1) }
-        ),
-        Relic(
-            id = "lucky_coin",
-            name = "Lucky Coin",
-            description = "Heals 1 extra health whenever you are healed.",
-            imageRes = R.drawable.relic_lucky_coin,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_HEALING_GIVEN,
-            effect = { context -> context.player.heal(1) }
-        ),
-        Relic(
-            id = "healing_relic",
-            name = "Healing Relic",
-            description = "Heals 5 health when a room is cleared.",
-            imageRes = R.drawable.relic_healing_potion,
-            trigger = RelicTrigger.ON_ROOM_CLEARED,
             effect = { context ->
-                context.player.heal(5)
+                context.gameState.cardsPlayed++
+                if (context.gameState.cardsPlayed % 3 == 0) {
+                    context.player.heal(1)
+                }
             }
         ),
         Relic(
@@ -105,24 +37,6 @@ object RelicRegistry {
             imageRes = R.drawable.relic_shield_of_valor,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_CARD_EQUIPPED,
-            effect = { context -> context.player.heal(1) }
-        ),
-        Relic(
-            id = "smoke_bomb",
-            name = "Smoke Bomb",
-            description = "Heals 1 health whenever you store a card.",
-            imageRes = R.drawable.relic_smoke_bomb,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_CARD_STORED,
-            effect = { context -> context.player.heal(1) }
-        ),
-        Relic(
-            id = "sealed_chest",
-            name = "Sealed Chest",
-            description = "Heals 1 health whenever a new room is drawn.",
-            imageRes = R.drawable.relic_unknown,
-            price = TEST_PRICE,
-            trigger = RelicTrigger.ON_ROOM_FILLED,
             effect = { context -> context.player.heal(1) }
         ),
         Relic(
@@ -243,7 +157,7 @@ object RelicRegistry {
         Relic(
             id = "acid_flask",
             name = "Acid Flask",
-            description = "Drinking a potion deals 1 damage to a random enemy.",
+            description = "Drinking a potion deals 2 damage to a random enemy.",
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_POTION_USED,
             effect = { context ->
@@ -253,7 +167,7 @@ object RelicRegistry {
                 val target = enemies.randomOrNull() ?: return@Relic
 
                 context.gameState.pendingDamageRequests.add(
-                    DamageRequest(target.index, 1)
+                    DamageRequest(target.index, 2)
                 )
             }
         ),
@@ -276,10 +190,81 @@ object RelicRegistry {
         Relic(
             id = "blood_chalice",
             name = "Blood Chalice",
-            description = "Heals 1 health whenever you defeat a monster.",
+            description = "Heals 3 health whenever you defeat a monster.",
             imageRes = R.drawable.relic_golden_chalice,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ENEMY_DEFEATED,
+            effect = { context -> context.player.heal(3) }
+        ),
+
+        // ==========================================
+        // NEW BALANCING & UTILITY RELICS
+        // ==========================================
+        Relic(
+            id = "alchemists_satchel",
+            name = "Alchemist's Satchel",
+            description = "Heal 2 extra health whenever you use a potion.",
+            imageRes = R.drawable.relic_healing_potion,
+            price = TEST_PRICE,
+            trigger = RelicTrigger.ON_POTION_USED,
+            effect = { context -> context.player.heal(2) }
+        ),
+        Relic(
+            id = "sharpened_whetstone",
+            name = "Sharpened Whetstone",
+            description = "Your attacks deal +1 damage to monsters.",
+            imageRes = R.drawable.relic_flame_sword,
+            price = TEST_PRICE,
+            trigger = RelicTrigger.ON_ATTACK,
+            effect = { context -> context.gameState.currentAttackDamage += 1 }
+        ),
+        Relic(
+            id = "scavengers_pouch",
+            name = "Scavenger's Pouch",
+            description = "Heal 2 health whenever you store a card in your backpack.",
+            imageRes = R.drawable.relic_unknown,
+            price = TEST_PRICE,
+            trigger = RelicTrigger.ON_CARD_STORED,
+            effect = { context -> context.player.heal(2) }
+        ),
+        Relic(
+            id = "vampire_fangs",
+            name = "Vampiric Fangs",
+            description = "Whenever you heal health, deal 1 damage to a random enemy.",
+            imageRes = R.drawable.relic_crystal_orb,
+            price = TEST_PRICE,
+            trigger = RelicTrigger.ON_HEALING_GIVEN,
+            effect = { context ->
+                val enemies = context.room.cards.withIndex()
+                    .filter { it.value is Monster }
+
+                val target = enemies.randomOrNull() ?: return@Relic
+
+                context.gameState.pendingDamageRequests.add(
+                    DamageRequest(target.index, 1)
+                )
+            }
+        ),
+        Relic(
+            id = "ghost_lantern",
+            name = "Ghost Lantern",
+            description = "Heal 5 health when a room is filled and the deck is empty.",
+            imageRes = R.drawable.relic_crystal_orb,
+            price = TEST_PRICE,
+            trigger = RelicTrigger.ON_ROOM_FILLED,
+            effect = { context ->
+                if (context.deck.isEmpty()) {
+                    context.player.heal(5)
+                }
+            }
+        ),
+        Relic(
+            id = "recyclers_charm",
+            name = "Recycler's Charm",
+            description = "Heal 1 health whenever you equip a weapon or shield.",
+            imageRes = R.drawable.relic_shield_of_valor,
+            price = TEST_PRICE,
+            trigger = RelicTrigger.ON_CARD_EQUIPPED,
             effect = { context -> context.player.heal(1) }
         )
     )
