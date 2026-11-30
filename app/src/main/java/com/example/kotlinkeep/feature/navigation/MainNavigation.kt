@@ -114,16 +114,22 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
                 )
             }
             composable(
-                route = "$GAMEPLAY_ROUTE?$RELICS_ARG={$RELICS_ARG}",
+                route = "$GAMEPLAY_ROUTE?$RELICS_ARG={$RELICS_ARG}&$TUTORIAL_ARG={$TUTORIAL_ARG}",
                 arguments = listOf(
                     navArgument(RELICS_ARG) {
                         type = NavType.StringType
                         defaultValue = ""
+                    },
+                    navArgument(TUTORIAL_ARG) {
+                        type = NavType.BoolType
+                        defaultValue = false
                     }
                 )
             ) { entry ->
+                val isTutorial = entry.arguments?.getBoolean(TUTORIAL_ARG) ?: false
                 MainGameplayScreen(
                     relicIds = parseRelicIds(entry.arguments?.getString(RELICS_ARG).orEmpty()),
+                    isTutorialMode = isTutorial,
                     // the gold a finished run earned goes straight into the player's wallet
                     onGoldEarned = { gold -> shopState?.earnGold(gold) },
                     onRunCompleted = { runStats ->
@@ -172,14 +178,15 @@ private fun playerName(authName: String?, storedName: String?, username: String)
 
 private const val GAMEPLAY_ROUTE = "gameplay"
 private const val RELICS_ARG = "relics"
+private const val TUTORIAL_ARG = "tutorial"
 
 /**
  * Route that starts a run with the relics picked on the adventure screen.
  * Each slot is written in order, empty slots as nothing, e.g. "gameplay?relics=lucky_coin, smoke_bomb".
  * Relic ids are plain snake_case words, so they're safe to put in the route as they are.
  */
-fun gameplayRoute(relicIds: List<String?>): String =
-    "$GAMEPLAY_ROUTE?$RELICS_ARG=" + relicIds.joinToString(",") { it.orEmpty() }
+fun gameplayRoute(relicIds: List<String?>, isTutorial: Boolean = false): String =
+    "$GAMEPLAY_ROUTE?$RELICS_ARG=" + relicIds.joinToString(",") { it.orEmpty() } + "&$TUTORIAL_ARG=$isTutorial"
 
 /** Reads the relic slots back out of the route (blank = empty slot). */
 private fun parseRelicIds(value: String): List<String?> =
@@ -241,7 +248,11 @@ private fun HomeTabs(
 
                 when (page) {
                     0 -> shopState?.let { ShopScreen(shop = it) }
-                    1 -> HowToPlayScreen()
+                    1 -> HowToPlayScreen(
+                        onStartInteractiveTutorial = {
+                            navController.navigate(gameplayRoute(emptyList(), isTutorial = true))
+                        }
+                    )
                     2 -> AdventureScreen(navController)
                     3 -> AboutUsScreen()
                     4 -> SettingsScreen(

@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,14 +22,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.kotlinkeep.R
+import com.example.kotlinkeep.core.ui.TealFrame
 
 @Composable
 fun HowToPlayScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onStartInteractiveTutorial: (() -> Unit)? = null
 ) {
     var currentStep by rememberSaveable { mutableStateOf(1) }
     val totalSteps = 7
@@ -87,6 +92,24 @@ fun HowToPlayScreen(
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold
             )
+
+            if (onStartInteractiveTutorial != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onStartInteractiveTutorial,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = TealFrame
+                    ),
+                    modifier = Modifier.fillMaxWidth(0.85f)
+                ) {
+                    Text(
+                        "Play Interactive Tutorial",
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 

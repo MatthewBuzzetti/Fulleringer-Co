@@ -12,6 +12,7 @@ import com.example.emptyactivity.feature.gameplay.models.PlayTarget
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.core.model.SlotId
+import com.example.kotlinkeep.feature.tutorial.InteractiveTutorialStep
 
 /**
  * Summary of statistics recorded at the end of a single run.
@@ -130,12 +131,18 @@ const val RELIC_SLOTS = 3
  * the UI's actions and publishes a fresh [GameUiState] afterwards.
  *
  * @param relicIds the relics picked on the adventure screen, one per slot (null = empty slot)
+ * @param isTutorialMode whether this run is a guided tutorial run
  * @param newGame creates (and does not start) a game; swapped out in tests
  */
 class GameplayViewModel(
     relicIds: List<String?> = emptyList(),
+    val isTutorialMode: Boolean = false,
     private val newGame: () -> GameManager = {
-        GameFactory.createGame(relics = RelicRegistry.findAll(relicIds))
+        if (isTutorialMode) {
+            GameFactory.createTutorialGame(relics = RelicRegistry.findAll(relicIds))
+        } else {
+            GameFactory.createGame(relics = RelicRegistry.findAll(relicIds))
+        }
     }
 ) : ViewModel() {
 
@@ -145,6 +152,12 @@ class GameplayViewModel(
     private val game: GameManager = newGame().also { it.startGame() }
 
     var uiState by mutableStateOf(game.toUiState())
+        private set
+
+    /** Active step during guided tutorial mode, or null if tutorial is disabled/skipped. */
+    var tutorialStep by mutableStateOf<InteractiveTutorialStep?>(
+        if (isTutorialMode) InteractiveTutorialStep.WELCOME else null
+    )
         private set
 
     /** True if the card picked up from [source] may be dropped on [target]. */
@@ -171,8 +184,79 @@ class GameplayViewModel(
                 target is DropTarget.RoomCell &&
                     game.attack(source.slot, target.index)
         }
-        if (done) uiState = game.toUiState()
+        if (done) {
+            uiState = game.toUiState()
+            if (isTutorialMode) {
+                updateTutorialStepOnAction(source, target)
+            }
+        }
         return done
+    }
+
+    /** Advances tutorial step for manual 'Got It' steps. */
+    fun advanceTutorialStep() {
+        val current = tutorialStep ?: return
+        tutorialStep = when (current) {
+            InteractiveTutorialStep.WELCOME ->
+                InteractiveTutorialStep.EQUIP_WEAPON
+            InteractiveTutorialStep.WEAPON_EXPLANATION ->
+                InteractiveTutorialStep.ATTACK_WITH_WEAPON
+            InteractiveTutorialStep.SHIELD_EXPLANATION ->
+                InteractiveTutorialStep.USE_BACKPACK
+            InteractiveTutorialStep.BACKPACK_EXPLANATION ->
+                InteractiveTutorialStep.DEFEND_WITH_SHIELD
+            InteractiveTutorialStep.POTION_BOTTLE_EXPLANATION ->
+                InteractiveTutorialStep.COMPLETED
+            InteractiveTutorialStep.COMPLETED -> null
+            else -> current
+        }
+    }
+
+    /** Exits tutorial mode overlay. */
+    fun skipTutorial() {
+        tutorialStep = null
+    }
+
+    private fun updateTutorialStepOnAction(source: DragSource, target: DropTarget) {
+        when (tutorialStep) {
+            InteractiveTutorialStep.EQUIP_WEAPON -> {
+                if (source is DragSource.Room && target is DropTarget.Slot &&
+                    (target.id == SlotId.LEFT || target.id == SlotId.RIGHT)
+                ) {
+                    tutorialStep = InteractiveTutorialStep.WEAPON_EXPLANATION
+                }
+            }
+            InteractiveTutorialStep.ATTACK_WITH_WEAPON -> {
+                if (source is DragSource.Hand && target is DropTarget.RoomCell) {
+                    tutorialStep = InteractiveTutorialStep.EQUIP_SHIELD
+                }
+            }
+            InteractiveTutorialStep.EQUIP_SHIELD -> {
+                if (source is DragSource.Room && target is DropTarget.Slot &&
+                    (target.id == SlotId.LEFT || target.id == SlotId.RIGHT)
+                ) {
+                    tutorialStep = InteractiveTutorialStep.SHIELD_EXPLANATION
+                }
+            }
+            InteractiveTutorialStep.USE_BACKPACK -> {
+                if (source is DragSource.Room && target is DropTarget.Slot && target.id == SlotId.BACKPACK) {
+                    tutorialStep = InteractiveTutorialStep.BACKPACK_EXPLANATION
+                }
+            }
+            InteractiveTutorialStep.DEFEND_WITH_SHIELD -> {
+                if (source is DragSource.Room && target is DropTarget.Slot && target.id == SlotId.RIGHT) {
+                    tutorialStep = InteractiveTutorialStep.DRINK_POTION
+                }
+            }
+            InteractiveTutorialStep.DRINK_POTION -> {
+                if (source is DragSource.Backpack && target is DropTarget.Slot &&
+                    target.id.toHandSlot() != null
+                ) {
+                    tutorialStep = InteractiveTutorialStep.POTION_BOTTLE_EXPLANATION
+                }
+            }
+            else -> {}
+        }
     }
 
     /** Mulligans the room (the game decides if it's allowed). */
