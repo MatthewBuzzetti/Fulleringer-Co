@@ -5,7 +5,6 @@ import com.example.emptyactivity.feature.gameplay.models.GameContext
 import com.example.emptyactivity.feature.gameplay.models.cards.Monster
 import com.example.kotlinkeep.R
 
-
 // The relic catalogue: every relic the shop sells and a run can equip.
 //
 // Every RelicTrigger has at least one relic, so each trigger can be seen working in a run. Most
