@@ -53,31 +53,18 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
 
     val userProvider = LocalUserProvider.current
-    // The account handed to the shop: the one read from Firestore, or the offline fallback that
-    // lets the shop use the wallet saved on this device.
-    var account by remember { mutableStateOf<AccountSource?>(null) }
-
-    // Fetch user details from Firestore
-    LaunchedEffect(username) {
-        val storedUser = userProvider.firestoreRepository.findUserResult(username)
-        val user = storedUser.getOrNull() ?: User(username = username, displayName = username)
-        account = if (storedUser.isSuccess) {
-            AccountSource.Database(user)
-        } else {
-            AccountSource.Offline(user)
-        }
+    // The account handed to the shop: starts with an instant offline fallback,
+    // then switches to Database as soon as observeUser connects.
+    var account by remember {
+        mutableStateOf<AccountSource?>(AccountSource.Offline(User(username = username, displayName = username)))
     }
 
-    // Seed and observe database relics so any new ones created by devs load to all players instantly
+    // Fetch database relics once on startup so shop prices/info update without constant reads
     LaunchedEffect(Unit) {
-        userProvider.firestoreRepository.seedRelicsIfNeeded(RelicRegistry.defaultRelics)
-        userProvider.firestoreRepository.observeRelics()
-            .catch { }
-            .collectLatest { relicMaps ->
-                if (relicMaps.isNotEmpty()) {
-                    RelicRegistry.updateFromMaps(relicMaps)
-                }
-            }
+        val relicMaps = userProvider.firestoreRepository.getRelics()
+        if (relicMaps.isNotEmpty()) {
+            RelicRegistry.updateFromMaps(relicMaps)
+        }
     }
 
     // The player's wallet lives here (above both the home tabs and the gameplay screen) so the
@@ -93,9 +80,8 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
         }
     }
 
-    // Follow the account document while the app is open, so a session that started offline picks
-    // up the database wallet when the connection returns (and changes from other devices show
-    // up too). Unsynced changes stay in charge until their write lands.
+    // Follow the account document in real time. The snapshot listener delivers the initial state
+    // immediately (eliminating the separate findUserResult read) and updates on changes.
     LaunchedEffect(shopState) {
         val shop = shopState ?: return@LaunchedEffect
         userProvider.firestoreRepository.observeUser(username)
