@@ -1,7 +1,5 @@
 package com.example.kotlinkeep.data
 
-import android.util.Log
-import com.example.emptyactivity.feature.gameplay.models.relics.Relic
 import com.example.kotlinkeep.feature.gameplay.RunStats
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -361,62 +359,20 @@ class FirestoreRepository(
     private val relicsCollection: CollectionReference = db.collection("relics")
 
     /**
-     * Fetches all relics from the "relics" collection in Firestore.
+     * Fetches all relics from the "relics" collection once from Firestore.
      */
     suspend fun getRelics(): List<Map<String, Any>> {
         return try {
             val snapshot = relicsCollection.get().await()
-            snapshot.documents.mapNotNull { it.data }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    /**
-     * Returns a real-time [Flow] emitting updates whenever the "relics" collection changes.
-     */
-    fun observeRelics(): Flow<List<Map<String, Any>>> = callbackFlow {
-        val listener = relicsCollection.addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                close(error)
-                return@addSnapshotListener
-            }
-            val list = snapshot?.documents?.mapNotNull { doc ->
+            snapshot.documents.mapNotNull { doc ->
                 val map = doc.data?.toMutableMap() ?: mutableMapOf()
                 if (!map.containsKey("id") || (map["id"] as? String).isNullOrEmpty()) {
                     map["id"] = doc.id
                 }
                 map
-            } ?: emptyList()
-            trySend(list)
-        }
-        awaitClose { listener.remove() }
-    }
-
-    /**
-     * Seeds initial relics if missing, without overwriting existing documents.
-     */
-    suspend fun seedRelicsIfNeeded(defaultRelics: List<Relic>): Boolean {
-        return try {
-            for (relic in defaultRelics) {
-                val docRef = relicsCollection.document(relic.id)
-                val doc = docRef.get().await()
-                if (!doc.exists()) {
-                    val data = mapOf(
-                        "id" to relic.id,
-                        "name" to relic.name,
-                        "description" to relic.description,
-                        "price" to relic.price,
-                        "trigger" to relic.trigger.name,
-                        "imageName" to relic.id
-                    )
-                    docRef.set(data).await()
-                }
             }
-            true
         } catch (e: Exception) {
-            Log.e("FirestoreRepository", "Error seeding relics: ${e.message}", e)
-            false
+            emptyList()
         }
     }
 }
