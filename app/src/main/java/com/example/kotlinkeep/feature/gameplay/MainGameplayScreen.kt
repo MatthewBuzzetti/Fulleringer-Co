@@ -39,7 +39,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.emptyactivity.feature.gameplay.models.GameFactory
 import com.example.kotlinkeep.core.model.SlotId
 import com.example.kotlinkeep.core.ui.EnchantedGold
+import com.example.kotlinkeep.core.ui.GlowOrange
 import com.example.kotlinkeep.core.ui.HeartRed
+import com.example.kotlinkeep.feature.tutorial.InteractiveTutorialStep
+import com.example.kotlinkeep.feature.tutorial.TutorialOverlay
+import com.example.kotlinkeep.feature.tutorial.getTutorialStepInfo
 import kotlin.math.roundToInt
 
 // outline colours while a dragged card hovers over a slot
@@ -61,10 +65,11 @@ private val SHORT_SCREEN_HEIGHT = 700.dp
 @Composable
 fun MainGameplayScreen(
     relicIds: List<String?> = emptyList(),
+    isTutorialMode: Boolean = false,
     onGoldEarned: (Int) -> Unit = {},
     onRunCompleted: (RunStats) -> Unit = {},
     onRunOver: () -> Unit = {},
-    viewModel: GameplayViewModel = viewModel { GameplayViewModel(relicIds) }
+    viewModel: GameplayViewModel = viewModel { GameplayViewModel(relicIds, isTutorialMode) }
 ) {
     // pay the run's gold out as soon as it ends (the ViewModel makes sure it only happens once)
     val isGameOver = viewModel.uiState.isGameOver
@@ -82,7 +87,10 @@ fun MainGameplayScreen(
         onDrop = { source, slot -> viewModel.drop(source, slot) },
         onRestart = onRunOver,
         onMulligan = viewModel::mulligan,
-        relicSlots = viewModel.relicSlots
+        relicSlots = viewModel.relicSlots,
+        tutorialStep = viewModel.tutorialStep,
+        onNextTutorialStep = viewModel::advanceTutorialStep,
+        onSkipTutorial = viewModel::skipTutorial
     )
 }
 
@@ -100,6 +108,9 @@ fun MainGameplayScreen(
  * @param onRestart called by the "Play again" button once the run is over
  * @param onMulligan called by the mulligan button; the game decides if it is allowed
  * @param relicSlots the relics taken into this run, shown above the dungeon row
+ * @param tutorialStep current step in guided tutorial mode, or null if inactive
+ * @param onNextTutorialStep called when player clicks 'Got It' on a tutorial step
+ * @param onSkipTutorial called when player skips the tutorial
  */
 @Composable
 internal fun MainGameplayContent(
@@ -108,7 +119,10 @@ internal fun MainGameplayContent(
     onDrop: (DragSource, DropTarget) -> Unit,
     onRestart: () -> Unit,
     onMulligan: () -> Unit = {},
-    relicSlots: List<RelicSlotUi?> = List(RELIC_SLOTS) { null }
+    relicSlots: List<RelicSlotUi?> = List(RELIC_SLOTS) { null },
+    tutorialStep: InteractiveTutorialStep? = null,
+    onNextTutorialStep: () -> Unit = {},
+    onSkipTutorial: () -> Unit = {}
 ) {
     var drag by remember { mutableStateOf<DragState?>(null) } // card currently being dragged
     var hoverTarget by remember { mutableStateOf<DropTarget?>(null) } // where the card is hovering
@@ -168,11 +182,23 @@ internal fun MainGameplayContent(
     } else {
         null
     }
+
+    val stepInfo = tutorialStep?.let { getTutorialStepInfo(it) }
+    val tutorialHighlightColor = GlowOrange
+
     val slotHighlights = buildMap {
-        if (hoverColor != null && target is DropTarget.Slot) put(target.id, hoverColor)
+        if (hoverColor != null && target is DropTarget.Slot) {
+            put(target.id, hoverColor)
+        } else if (stepInfo?.highlightSlot != null) {
+            put(stepInfo.highlightSlot, tutorialHighlightColor)
+        }
     }
     val cellHighlights = buildMap {
-        if (hoverColor != null && target is DropTarget.RoomCell) put(target.index, hoverColor)
+        if (hoverColor != null && target is DropTarget.RoomCell) {
+            put(target.index, hoverColor)
+        } else if (stepInfo?.highlightRoomIndex != null) {
+            put(stepInfo.highlightRoomIndex, tutorialHighlightColor)
+        }
     }
 
     BoxWithConstraints(
@@ -268,6 +294,14 @@ internal fun MainGameplayContent(
             ) {
                 DungeonCard(d.card, Modifier.fillMaxSize())
             }
+        }
+
+        tutorialStep?.let { step ->
+            TutorialOverlay(
+                step = step,
+                onNextStep = onNextTutorialStep,
+                onSkipTutorial = onSkipTutorial
+            )
         }
 
         if (state.isGameOver) {

@@ -103,6 +103,29 @@ object GameFactory {
         return deck
     }
 
+    /**
+     * Creates a seeded deck specifically ordered for the guided tutorial:
+     * Cell 0: Dagger (Weapon)
+     * Cell 1: Goblin (Monster)
+     * Cell 2: Tonic (Potion)
+     * Cell 3: Rat (Monster)
+     * Followed by the rest of a standard starting deck.
+     */
+    fun createTutorialDeck(): List<Card> {
+        val tutorialPreset = listOf(
+            Weapon("tut_weapon_dagger", "Dagger", "Hits a monster for 4, then breaks.", 4),
+            Monster("tut_monster_goblin", "Goblin", "Deals 3 damage.", 3),
+            Shield("tut_shield_buckler", "Buckler", "Absorbs up to 2 damage.", 2),
+            Potion("tut_potion_tonic", "Tonic", "Restores 4 health.", 4),
+            Monster("tut_monster_bat", "Bat", "Deals 3 damage.", 3)
+        )
+        return tutorialPreset + createStartingDeck()
+    }
+
+    /** Creates a game seeded for the interactive tutorial. */
+    fun createTutorialGame(relics: List<Relic> = emptyList()): GameManager =
+        createGame(relics = relics, deckCards = createTutorialDeck(), shuffle = false)
+
     private fun cardId(type: String, name: String, copy: Int = 0): String =
         "${type}_${name.lowercase()}_$copy"
 }
