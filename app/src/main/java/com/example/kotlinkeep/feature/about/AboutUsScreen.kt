@@ -35,7 +35,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.kotlinkeep.R
-
+import com.example.kotlinkeep.core.ui.DarkBackground
+import com.example.kotlinkeep.core.ui.DarkBackground
 @Composable
 fun AboutUsScreen(
     modifier: Modifier = Modifier
@@ -86,7 +87,9 @@ fun AboutUsScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .background(DarkBackground.copy(alpha = 0.85f)),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
