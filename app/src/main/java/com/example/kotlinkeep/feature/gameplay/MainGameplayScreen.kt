@@ -206,7 +206,7 @@ internal fun MainGameplayContent(
             .fillMaxSize()
             .onGloballyPositioned { rootOrigin = it.positionInRoot() } // Ai
             .background(
-                Color(0xFF0B1F3A)
+                Color(0xFF0B1F3A).copy(alpha = 0.8f)
             )
     ) {
         // Push the screen down from the status bar only when there's height to spare: the full

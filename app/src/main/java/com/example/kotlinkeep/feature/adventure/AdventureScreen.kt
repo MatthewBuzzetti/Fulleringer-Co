@@ -76,7 +76,7 @@ fun AdventureScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color.Black.copy(alpha = 0.75f))
     ) {
         // Upper Wall & Door Section (Brick Wall + Centered Door)
         Box(

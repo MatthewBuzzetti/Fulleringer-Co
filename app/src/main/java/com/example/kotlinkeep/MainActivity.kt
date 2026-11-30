@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.example.kotlinkeep.core.ui.AppBackground
 import com.example.kotlinkeep.feature.navigation.AppRoot
 
 class MainActivity : ComponentActivity() {
@@ -16,9 +18,11 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surface
+                    color = Color.Transparent
                 ) {
-                    AppRoot()
+                    AppBackground {
+                        AppRoot()
+                    }
                 }
             }
         }
