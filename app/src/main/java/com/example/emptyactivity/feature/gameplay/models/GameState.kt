@@ -13,6 +13,7 @@ class GameState {
     var damageDone: Int = 0
     var damageTaken: Int = 0
     var healthHealed: Int = 0
+    var cardsPlayed: Int = 0
 
     var currentAttackDamage = 0
 
