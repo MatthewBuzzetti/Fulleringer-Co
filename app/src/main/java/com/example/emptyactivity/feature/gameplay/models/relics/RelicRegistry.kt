@@ -245,6 +245,28 @@ object RelicRegistry {
                     DamageRequest(target.index, 1)
                 )
             }
+        ),
+        Relic(
+            id = "ghost_lantern",
+            name = "Ghost Lantern",
+            description = "Heal 5 health when a room is filled and the deck is empty.",
+            imageRes = R.drawable.relic_crystal_orb,
+            price = TEST_PRICE,
+            trigger = RelicTrigger.ON_ROOM_FILLED,
+            effect = { context ->
+                if (context.deck.isEmpty()) {
+                    context.player.heal(5)
+                }
+            }
+        ),
+        Relic(
+            id = "recyclers_charm",
+            name = "Recycler's Charm",
+            description = "Heal 1 health whenever you equip a weapon or shield.",
+            imageRes = R.drawable.relic_shield_of_valor,
+            price = TEST_PRICE,
+            trigger = RelicTrigger.ON_CARD_EQUIPPED,
+            effect = { context -> context.player.heal(1) }
         )
     )
 
