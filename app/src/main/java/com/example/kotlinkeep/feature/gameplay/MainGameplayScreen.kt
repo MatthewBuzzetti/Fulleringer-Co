@@ -197,11 +197,41 @@ internal fun MainGameplayContent(
     val stepInfo = tutorialStep?.let { getTutorialStepInfo(it) }
     val tutorialHighlightColor = GlowOrange
 
+    val effectiveHighlightSlot = when (tutorialStep) {
+        InteractiveTutorialStep.EQUIP_WEAPON,
+        InteractiveTutorialStep.WEAPON_EXPLANATION,
+        InteractiveTutorialStep.ATTACK_WITH_WEAPON -> {
+            when {
+                state.leftHand is com.example.emptyactivity.feature.gameplay.models.cards.Weapon -> SlotId.LEFT
+                state.rightHand is com.example.emptyactivity.feature.gameplay.models.cards.Weapon -> SlotId.RIGHT
+                else -> stepInfo?.highlightSlot
+            }
+        }
+        InteractiveTutorialStep.EQUIP_SHIELD,
+        InteractiveTutorialStep.SHIELD_EXPLANATION,
+        InteractiveTutorialStep.DEFEND_WITH_SHIELD -> {
+            when {
+                state.leftHand is com.example.emptyactivity.feature.gameplay.models.cards.Shield -> SlotId.LEFT
+                state.rightHand is com.example.emptyactivity.feature.gameplay.models.cards.Shield -> SlotId.RIGHT
+                else -> stepInfo?.highlightSlot
+            }
+        }
+        InteractiveTutorialStep.DRINK_POTION,
+        InteractiveTutorialStep.POTION_BOTTLE_EXPLANATION -> {
+            when {
+                state.leftHand is com.example.emptyactivity.feature.gameplay.models.cards.Potion -> SlotId.LEFT
+                state.rightHand is com.example.emptyactivity.feature.gameplay.models.cards.Potion -> SlotId.RIGHT
+                else -> stepInfo?.highlightSlot
+            }
+        }
+        else -> stepInfo?.highlightSlot
+    }
+
     val slotHighlights = buildMap {
         if (hoverColor != null && target is DropTarget.Slot) {
             put(target.id, hoverColor)
-        } else if (stepInfo?.highlightSlot != null) {
-            put(stepInfo.highlightSlot, tutorialHighlightColor)
+        } else if (effectiveHighlightSlot != null) {
+            put(effectiveHighlightSlot, tutorialHighlightColor)
         }
     }
     val cellHighlights = buildMap {

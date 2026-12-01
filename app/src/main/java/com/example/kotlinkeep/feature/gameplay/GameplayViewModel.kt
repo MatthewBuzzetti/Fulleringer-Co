@@ -244,8 +244,15 @@ class GameplayViewModel(
                 }
             }
             InteractiveTutorialStep.DEFEND_WITH_SHIELD -> {
-                if (source is DragSource.Room && target is DropTarget.Slot && target.id == SlotId.RIGHT) {
-                    tutorialStep = InteractiveTutorialStep.DRINK_POTION
+                if (source is DragSource.Room && target is DropTarget.Slot) {
+                    val shieldSlot = when {
+                        game.context.player.leftHand is com.example.emptyactivity.feature.gameplay.models.cards.Shield -> SlotId.LEFT
+                        game.context.player.rightHand is com.example.emptyactivity.feature.gameplay.models.cards.Shield -> SlotId.RIGHT
+                        else -> null
+                    }
+                    if (target.id == shieldSlot || shieldSlot == null || target.id == SlotId.LEFT || target.id == SlotId.RIGHT) {
+                        tutorialStep = InteractiveTutorialStep.DRINK_POTION
+                    }
                 }
             }
             InteractiveTutorialStep.DRINK_POTION -> {
