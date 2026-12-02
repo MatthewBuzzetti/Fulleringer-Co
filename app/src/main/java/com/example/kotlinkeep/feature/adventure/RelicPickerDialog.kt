@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.example.kotlinkeep.core.model.ShopItem
 import com.example.kotlinkeep.core.ui.DarkSurface
 import com.example.kotlinkeep.core.ui.EnchantedGold
+import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.TextMuted
 import com.example.kotlinkeep.core.ui.TextWhite
 
@@ -48,10 +49,17 @@ fun RelicPickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DarkSurface,
-        title = { Text(text = "Choose a relic", color = TextWhite, fontWeight = FontWeight.Bold) },
+        title = {
+            GameTextPanel(
+                text = "Choose a relic",
+                fontSize = 18.sp,
+                color = TextWhite,
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             if (ownedRelics.isEmpty()) {
-                Text(
+                GameTextPanel(
                     text = "You don't own any relics yet. Buy one in the Shop first.",
                     color = TextMuted,
                     fontSize = 14.sp
@@ -75,7 +83,7 @@ fun RelicPickerDialog(
                                     .clip(RoundedCornerShape(6.dp))
                             )
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text(text = relic.name, color = TextWhite, fontSize = 14.sp)
+                            GameTextPanel(text = relic.name, color = TextWhite, fontSize = 14.sp)
                         }
                     }
                 }

@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +30,9 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.kotlinkeep.R
 import com.example.kotlinkeep.core.model.ShopItem
+import com.example.kotlinkeep.core.ui.DarkBackground
+import com.example.kotlinkeep.core.ui.GamePrimaryButton
+import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.TextMuted
 import com.example.kotlinkeep.core.ui.TextWhite
 import com.example.kotlinkeep.feature.navigation.gameplayRoute
@@ -76,7 +75,7 @@ fun AdventureScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.75f))
+            .background(DarkBackground.copy(alpha = 0.85f))
     ) {
         // Upper Wall & Door Section (Brick Wall + Centered Door)
         Box(
@@ -116,10 +115,12 @@ fun AdventureScreen(
                 ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
+            GameTextPanel(
                 text = "Take up to 3 relics into battle",
                 color = TextMuted,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -143,7 +144,7 @@ fun AdventureScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
+            GameTextPanel(
                 text = "Your relics (${ownedRelics.size})",
                 color = TextWhite,
                 fontSize = 13.sp,
@@ -153,21 +154,17 @@ fun AdventureScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
+            GamePrimaryButton(
+                text = "Start",
                 onClick = {
                     // the picked relics go with the run (shown above the dungeon row in game)
                     navController.navigate(gameplayRoute(selectedIds))
                 },
+                fontSize = 18.sp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(55.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(
-                    text = "Start",
-                    fontSize = 18.sp
-                )
-            }
+                    .height(55.dp)
+            )
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
+import com.example.kotlinkeep.core.ui.DarkSurface
+import com.example.kotlinkeep.core.ui.EnchantedGold
+import com.example.kotlinkeep.core.ui.TextMuted
 import com.example.kotlinkeep.data.ShopStorage
 import com.example.kotlinkeep.data.User
 import com.example.kotlinkeep.data.UserStats
@@ -219,7 +223,7 @@ private fun HomeTabs(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = DarkSurface) {
                 pageNames.forEachIndexed { index, name ->
                     NavigationBarItem(
                         selected = pagerState.currentPage == index,
@@ -231,7 +235,14 @@ private fun HomeTabs(
                         icon = {},
                         label = {
                             Text(name)
-                        }
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedTextColor = EnchantedGold,
+                            selectedIconColor = EnchantedGold,
+                            indicatorColor = EnchantedGold.copy(alpha = 0.18f),
+                            unselectedTextColor = TextMuted,
+                            unselectedIconColor = TextMuted
+                        )
                     )
                 }
             }
