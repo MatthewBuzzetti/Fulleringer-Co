@@ -122,7 +122,7 @@ fun getTutorialStepInfo(step: InteractiveTutorialStep): TutorialStepInfo = when 
         title = "Empty Potion Bottles",
         description = "Empty potion bottles stay in your hand after use and block that hand slot until you interact with 3 cards in the room and the dungeon deals a fresh row!",
         actionPrompt = "Tap 'Next' to finish!",
-        highlightSlot = SlotId.RIGHT
+        highlightSlot = SlotId.LEFT
     )
     InteractiveTutorialStep.COMPLETED -> TutorialStepInfo(
         step = step,

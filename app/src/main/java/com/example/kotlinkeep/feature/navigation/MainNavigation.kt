@@ -69,11 +69,11 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
 
     // The player's wallet lives here (above both the home tabs and the gameplay screen) so the
     // shop and the adventure screen read it, and a finished run can pay gold into it.
-    val shopState = remember(account) {
+    val shopState = remember(username) {
         account?.let {
             ShopState(
                 account = it,
-                storage = ShopStorage(context, it.user.username),
+                storage = ShopStorage(context, username),
                 repository = userProvider.firestoreRepository,
                 scope = scope
             )

@@ -10,7 +10,7 @@ import org.junit.Test
 class ShopStatePurchaseTest {
 
     /** A relic the shop sells, used for the purchase rules below. */
-    private val healingRelicId = "healing_relic"
+    private val healingRelicId = "flame_sword"
 
     private fun shop(gold: Int = 300, relics: List<String> = emptyList()) =
         ShopState(account = AccountSource.Offline(User(username = "tester", gold = gold, relics = relics)))
@@ -63,7 +63,7 @@ class ShopStatePurchaseTest {
 
     @Test
     fun aRelicStoredByDisplayNameCountsAsOwned() {
-        val shop = shop(relics = listOf("Healing Relic"))
+        val shop = shop(relics = listOf("Flame Sword"))
 
         assertEquals(listOf(healingRelicId), shop.ownedRelics.map { it.id })
         assertTrue(shop.isOwned(shop.relic(healingRelicId)))

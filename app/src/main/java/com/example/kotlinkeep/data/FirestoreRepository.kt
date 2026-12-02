@@ -296,6 +296,10 @@ class FirestoreRepository(
                 close(error)
                 return@addSnapshotListener
             }
+            if (snapshot?.metadata?.hasPendingWrites() == true) {
+                // Ignore local uncommitted writes to prevent snapshot listener loops
+                return@addSnapshotListener
+            }
             trySend(snapshot?.takeIf { it.exists() }?.toUserSafe())
         }
         awaitClose { listener.remove() }

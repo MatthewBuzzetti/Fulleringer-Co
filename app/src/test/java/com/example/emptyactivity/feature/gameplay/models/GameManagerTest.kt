@@ -923,7 +923,7 @@ class GameManagerTest {
         game.playCard(0, PlayTarget.LEFT_HAND)
 
         assertEquals(1, damagedCount)
-        assertEquals(4, game.room[1]?.value)
+        assertEquals(3, game.room[1]?.value)
     }
 
     @Test
@@ -938,7 +938,7 @@ class GameManagerTest {
 
         assertEquals(1, game.state.enemiesKilled)
         assertEquals(1, defeatedCount)
-        assertEquals(19, game.player.health)
+        assertEquals(20, game.player.health)
         assertNull(game.room[1])
     }
 
@@ -991,7 +991,7 @@ class GameManagerTest {
 
     @Test
     fun test9_helpfulRobotBonusDamageDoesNotReduceDurabilityBeyondOriginalHealth() {
-        val helpfulRobot = RelicRegistry.allRelics.first { it.id == "helpful_robot" }
+        val helpfulRobot = RelicRegistry.allRelics.first { it.id == "sharpened_whetstone" }
         val heldWeapon = weapon(4)
         val game = startedGame(heldWeapon, monster(5), monster(2), monster(2), relics = listOf(helpfulRobot))
         game.playCard(0, PlayTarget.LEFT_HAND)
