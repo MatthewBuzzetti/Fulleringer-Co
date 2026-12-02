@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.emptyactivity.feature.gameplay.models.GameManager
+import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.HeartRed
 
 /**
@@ -88,8 +89,8 @@ internal fun TopSection(
         ) {
             DeckPile()
             Spacer(Modifier.height(10.dp))
-            Text(
-                "$deckCount cards left",
+            GameTextPanel(
+                text = "$deckCount cards left",
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp

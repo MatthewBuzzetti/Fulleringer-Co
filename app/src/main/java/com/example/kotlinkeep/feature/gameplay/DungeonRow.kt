@@ -13,15 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.emptyactivity.feature.gameplay.models.cards.Card
-import com.example.kotlinkeep.core.ui.StoneDark
-import com.example.kotlinkeep.core.ui.StoneLight
+import com.example.kotlinkeep.core.ui.DarkSurface
+import com.example.kotlinkeep.core.ui.SketchBorderDark
 
 /**
  * Row of four board cards. Each cell is a fixed-size box, so the row keeps its
@@ -50,11 +49,8 @@ internal fun DungeonRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(listOf(StoneLight, StoneDark)),
-                RoundedCornerShape(18.dp)
-            )
-            .border(3.dp, Color(0xFF3D4856), RoundedCornerShape(18.dp))
+            .background(DarkSurface, RoundedCornerShape(20.dp))
+            .border(2.dp, SketchBorderDark, RoundedCornerShape(20.dp))
             .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {

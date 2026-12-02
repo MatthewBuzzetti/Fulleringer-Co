@@ -3,6 +3,7 @@ package com.example.kotlinkeep.feature.settings
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,15 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.kotlinkeep.core.ui.DarkBackground
+import com.example.kotlinkeep.core.ui.DarkSurface
+import com.example.kotlinkeep.core.ui.EnchantedGold
+import com.example.kotlinkeep.core.ui.GamePanel
+import com.example.kotlinkeep.core.ui.GameScreenTitle
+import com.example.kotlinkeep.core.ui.GameTextPanel
+import com.example.kotlinkeep.core.ui.HeartRed
+import com.example.kotlinkeep.core.ui.SketchBorderDark
+import com.example.kotlinkeep.core.ui.TextMuted
 import com.example.kotlinkeep.data.UserStats
 import com.example.kotlinkeep.feature.authentication.LocalUserProvider
 import kotlinx.coroutines.launch
@@ -113,16 +123,15 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(DarkBackground.copy(alpha = 0.85f))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Top Header & User Card
-        Text(
+        GameScreenTitle(
             text = "Settings",
-            fontSize = 28.sp,
-            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(top = 8.dp)
         )
 
@@ -134,9 +143,11 @@ fun SettingsScreen(
 
         // Lifetime Statistics Card
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(2.dp, SketchBorderDark, RoundedCornerShape(16.dp)),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            colors = CardDefaults.cardColors(containerColor = DarkSurface)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -149,9 +160,10 @@ fun SettingsScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    GameTextPanel(
                         text = "Lifetime Statistics",
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -186,9 +198,11 @@ fun SettingsScreen(
 
         // 1. Change Display Name
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(2.dp, SketchBorderDark, RoundedCornerShape(16.dp)),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            colors = CardDefaults.cardColors(containerColor = DarkSurface)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -201,9 +215,10 @@ fun SettingsScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    GameTextPanel(
                         text = "Change Display Name",
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -261,9 +276,11 @@ fun SettingsScreen(
 
         // 2. Change Profile Picture
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(2.dp, SketchBorderDark, RoundedCornerShape(16.dp)),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            colors = CardDefaults.cardColors(containerColor = DarkSurface)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -276,9 +293,10 @@ fun SettingsScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    GameTextPanel(
                         text = "Change Profile Picture",
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -367,9 +385,11 @@ fun SettingsScreen(
 
         // 3. Change Password
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(2.dp, SketchBorderDark, RoundedCornerShape(16.dp)),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            colors = CardDefaults.cardColors(containerColor = DarkSurface)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -382,9 +402,10 @@ fun SettingsScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    GameTextPanel(
                         text = "Change Password",
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -503,16 +524,17 @@ private fun StatItem(label: String, value: String, modifier: Modifier = Modifier
         modifier = modifier.padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
+        GameTextPanel(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = EnchantedGold
         )
-        Text(
+        Spacer(modifier = Modifier.height(4.dp))
+        GameTextPanel(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = 11.sp,
+            color = TextMuted
         )
     }
 }
@@ -524,32 +546,35 @@ private fun ProfileHeaderCard(
     username: String,
     imageUrl: String
 ) {
-    Card(
+    GamePanel(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        borderColor = EnchantedGold.copy(alpha = 0.6f),
+        cornerRadius = 20.dp
     ) {
         Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ProfileAvatar(imageUrl = imageUrl, sizeDp = 72)
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            Column {
-                Text(
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                GameTextPanel(
                     text = displayName.ifBlank { "User" },
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 if (username.isNotBlank()) {
-                    Text(
+                    GameTextPanel(
                         text = "Signed in as $username",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        fontSize = 12.sp,
+                        color = TextMuted,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -599,17 +624,18 @@ private sealed class StatusMessage {
 @Composable
 private fun StatusBanner(status: StatusMessage) {
     val backgroundColor = when (status) {
-        is StatusMessage.Success -> Color(0xFFE8F5E9)
-        is StatusMessage.Error -> Color(0xFFFFEBEE)
+        is StatusMessage.Success -> Color(0xFF1E3A24)
+        is StatusMessage.Error -> Color(0xFF3A1E22)
     }
     val contentColor = when (status) {
-        is StatusMessage.Success -> Color(0xFF2E7D32)
-        is StatusMessage.Error -> Color(0xFFC62828)
+        is StatusMessage.Success -> Color(0xFF7BD88F)
+        is StatusMessage.Error -> HeartRed
     }
 
     Surface(
         color = backgroundColor,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.6f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
