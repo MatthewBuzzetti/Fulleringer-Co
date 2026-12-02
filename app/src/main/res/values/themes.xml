@@ -2,4 +2,8 @@
 <resources>
 
     <style name="Theme.EmptyActivity" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.KotlinsKeep.Splash" parent="Theme.EmptyActivity">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
 </resources>
