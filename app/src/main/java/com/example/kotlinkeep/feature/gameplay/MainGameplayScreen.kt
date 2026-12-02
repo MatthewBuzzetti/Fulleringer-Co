@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.feature.gameplay
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -134,6 +141,12 @@ internal fun MainGameplayContent(
     val slotBounds = remember { mutableMapOf<SlotId, Rect>() } // hero area slots
     val cellBounds = remember { mutableMapOf<Int, Rect>() } // dungeon row cells
     var heroName by rememberSaveable { mutableStateOf("") }
+    var showExitDialog by rememberSaveable { mutableStateOf(false) }
+
+    // Intercept phone OS back buttons / gestures (such as Google Pixel 9 back swipe gesture)
+    BackHandler(enabled = true) {
+        showExitDialog = !showExitDialog
+    }
 
     /**
      * Returns the target whose rectangle contains the centre of the dragged card, or null if the
@@ -190,11 +203,41 @@ internal fun MainGameplayContent(
     val stepInfo = tutorialStep?.let { getTutorialStepInfo(it) }
     val tutorialHighlightColor = GlowOrange
 
+    val effectiveHighlightSlot = when (tutorialStep) {
+        InteractiveTutorialStep.EQUIP_WEAPON,
+        InteractiveTutorialStep.WEAPON_EXPLANATION,
+        InteractiveTutorialStep.ATTACK_WITH_WEAPON -> {
+            when {
+                state.leftHand is com.example.emptyactivity.feature.gameplay.models.cards.Weapon -> SlotId.LEFT
+                state.rightHand is com.example.emptyactivity.feature.gameplay.models.cards.Weapon -> SlotId.RIGHT
+                else -> stepInfo?.highlightSlot
+            }
+        }
+        InteractiveTutorialStep.EQUIP_SHIELD,
+        InteractiveTutorialStep.SHIELD_EXPLANATION,
+        InteractiveTutorialStep.DEFEND_WITH_SHIELD -> {
+            when {
+                state.leftHand is com.example.emptyactivity.feature.gameplay.models.cards.Shield -> SlotId.LEFT
+                state.rightHand is com.example.emptyactivity.feature.gameplay.models.cards.Shield -> SlotId.RIGHT
+                else -> stepInfo?.highlightSlot
+            }
+        }
+        InteractiveTutorialStep.DRINK_POTION,
+        InteractiveTutorialStep.POTION_BOTTLE_EXPLANATION -> {
+            when {
+                state.leftHand is com.example.emptyactivity.feature.gameplay.models.cards.Potion -> SlotId.LEFT
+                state.rightHand is com.example.emptyactivity.feature.gameplay.models.cards.Potion -> SlotId.RIGHT
+                else -> stepInfo?.highlightSlot
+            }
+        }
+        else -> stepInfo?.highlightSlot
+    }
+
     val slotHighlights = buildMap {
         if (hoverColor != null && target is DropTarget.Slot) {
             put(target.id, hoverColor)
-        } else if (stepInfo?.highlightSlot != null) {
-            put(stepInfo.highlightSlot, tutorialHighlightColor)
+        } else if (effectiveHighlightSlot != null) {
+            put(effectiveHighlightSlot, tutorialHighlightColor)
         }
     }
     val cellHighlights = buildMap {
@@ -226,6 +269,7 @@ internal fun MainGameplayContent(
                 deckCount = state.deckCount,
                 canMulligan = state.canMulligan && drag == null,
                 onMulligan = onMulligan,
+                onExitRun = { showExitDialog = true },
                 topPadding = topPadding
             )
             Spacer(Modifier.height(16.dp))
@@ -313,6 +357,51 @@ internal fun MainGameplayContent(
                 goldEarned = state.goldEarned,
                 onRestart = onRestart,
                 modifier = Modifier.zIndex(20f)
+            )
+        }
+
+        if (showExitDialog) {
+            AlertDialog(
+                onDismissRequest = { showExitDialog = false },
+                title = {
+                    Text(
+                        text = "Exit Run?",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = Color.White
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Are you sure you want to exit? Any progress in this run will be lost.",
+                        fontSize = 15.sp,
+                        color = Color(0xFFD8DEE9)
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showExitDialog = false
+                            onRestart()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = HeartRed,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Exit Run", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showExitDialog = false }
+                    ) {
+                        Text("Cancel", color = Color.White)
+                    }
+                },
+                containerColor = Color(0xFF1E2638),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.zIndex(30f)
             )
         }
     }

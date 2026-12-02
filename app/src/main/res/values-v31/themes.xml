@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Android 12+ draws its own splash window before the app; use the splash colour and
+         suppress the launcher icon so the artwork in MainActivity is what the user sees. -->
+    <style name="Theme.KotlinsKeep.Splash" parent="Theme.EmptyActivity">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_blank</item>
+    </style>
+</resources>

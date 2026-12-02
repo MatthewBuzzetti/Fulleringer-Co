@@ -138,7 +138,7 @@ fun TutorialOverlay(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    // For info-only steps, present an explicit 'Got It' button to advance
+                    // For info-only steps, present an explicit 'Got It' / 'Next' / 'Start Adventure!' button to advance
                     if (step == InteractiveTutorialStep.WELCOME ||
                         step == InteractiveTutorialStep.WEAPON_EXPLANATION ||
                         step == InteractiveTutorialStep.SHIELD_EXPLANATION ||
@@ -148,7 +148,11 @@ fun TutorialOverlay(
                     ) {
                         Spacer(modifier = Modifier.height(12.dp))
                         GamePrimaryButton(
-                            text = if (step == InteractiveTutorialStep.COMPLETED) "Start Adventure!" else "Next",
+                            text = when (step) {
+                                InteractiveTutorialStep.WELCOME -> "Got It"
+                                InteractiveTutorialStep.COMPLETED -> "Start Adventure!"
+                                else -> "Next"
+                            },
                             onClick = onNextStep,
                             modifier = Modifier.fillMaxWidth()
                         )

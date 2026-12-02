@@ -1,5 +1,6 @@
 package com.example.kotlinkeep.feature.gameplay
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -32,11 +34,12 @@ import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.HeartRed
 
 /**
- * Top area of the screen: the deck pile with its card count, and the mulligan button.
+ * Top area of the screen: the deck pile with its card count, the exit run button, and the mulligan button.
  *
  * @param deckCount cards left in the deck, shown under the pile
  * @param canMulligan whether the mulligan button is enabled
  * @param onMulligan called when the mulligan button is pressed
+ * @param onExitRun called when the exit run button is pressed
  * @param topPadding space above the deck, which pushes the whole screen down from the status bar
  */
 @Composable
@@ -44,18 +47,42 @@ internal fun TopSection(
     deckCount: Int,
     canMulligan: Boolean = false,
     onMulligan: () -> Unit = {},
+    onExitRun: () -> Unit = {},
     topPadding: Dp = 12.dp
 ) {
-    // Only as tall as its content (it used to be a fixed 280dp with the deck pushed 100dp down,
-    // which left no room for the hero area on shorter phones). The deck and the mulligan button
-    // sit side by side so the button can't cover the deck on narrow phones.
+    // Only as tall as its content. The exit button, deck, and mulligan button sit side by side.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = topPadding),
         verticalAlignment = Alignment.Bottom
     ) {
-        // Deck is called here (might put relic locks on it)
+        // Exit Run button on the left
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.BottomStart
+        ) {
+            Button(
+                onClick = onExitRun,
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF2E3440),
+                    contentColor = Color.White
+                ),
+                modifier = Modifier.semantics { contentDescription = "Exit Run" }
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text("Exit", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
+
+        // Deck is called here
         Column(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -73,30 +100,35 @@ internal fun TopSection(
         // Mulligan: send the row under the deck and draw a new one, for some health.
         // Drawn as "cycle icon  -3  heart" instead of a word.
         val cost = GameManager.MULLIGAN_HP_COST
-        Button(
-            onClick = onMulligan,
-            enabled = canMulligan,
-            shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            // the default disabled colours almost vanish on the dark background
-            colors = ButtonDefaults.buttonColors(
-                disabledContainerColor = Color(0xFF2E3440),
-                disabledContentColor = Color(0xFF8A919C)
-            ),
-            modifier = Modifier
-                // no visible words, so screen readers get the meaning from here
-                .semantics { contentDescription = "Mulligan, costs $cost health" }
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.BottomEnd
         ) {
-            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("-$cost", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                Icons.Default.Favorite,
-                contentDescription = null,
-                tint = if (canMulligan) HeartRed else HeartRed.copy(alpha = 0.4f),
-                modifier = Modifier.size(24.dp)
-            )
+            Button(
+                onClick = onMulligan,
+                enabled = canMulligan,
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                // the default disabled colours almost vanish on the dark background
+                colors = ButtonDefaults.buttonColors(
+                    disabledContainerColor = Color(0xFF2E3440),
+                    disabledContentColor = Color(0xFF8A919C)
+                ),
+                modifier = Modifier
+                    // no visible words, so screen readers get the meaning from here
+                    .semantics { contentDescription = "Mulligan, costs $cost health" }
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(26.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("-$cost", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    Icons.Default.Favorite,
+                    contentDescription = null,
+                    tint = if (canMulligan) HeartRed else HeartRed.copy(alpha = 0.4f),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 }
