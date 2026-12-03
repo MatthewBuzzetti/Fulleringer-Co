@@ -35,6 +35,7 @@ import com.example.kotlinkeep.core.ui.SketchBorderDark
  * @param highlights outline colour for each cell a held weapon is hovering over
  * @param onCellBounds receives (index, rectangle in screen pixels) whenever a cell is laid out,
  * so a weapon dragged from a hand can be dropped on a room card
+ * @param hiddenIndices cells whose card is still flying in from the deck (drawn invisible)
  */
 @Composable
 internal fun DungeonRow(
@@ -44,7 +45,8 @@ internal fun DungeonRow(
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
     highlights: Map<Int, Color> = emptyMap(),
-    onCellBounds: (Int, Rect) -> Unit = { _, _ -> }
+    onCellBounds: (Int, Rect) -> Unit = { _, _ -> },
+    hiddenIndices: Set<Int> = emptySet()
 ) {
     Row(
         modifier = Modifier
@@ -72,7 +74,8 @@ internal fun DungeonRow(
                 if (card != null) {
                     DraggableCard(
                         card = card,
-                        isDragged = draggedIndex == index,
+                        // hidden while it's dragged, or still flying in from the deck
+                        isDragged = draggedIndex == index || index in hiddenIndices,
                         onDragStart = { topLeft, size -> onDragStart(index, card, topLeft, size) },
                         onDrag = onDrag,
                         onDragEnd = onDragEnd

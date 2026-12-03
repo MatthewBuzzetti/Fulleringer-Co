@@ -22,7 +22,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,17 +41,21 @@ import com.example.kotlinkeep.core.ui.HeartRed
  *
  * @param deckCount cards left in the deck, shown under the pile
  * @param canMulligan whether the mulligan button is enabled
+ * @param mulliganCost health the next mulligan costs, shown on the button
  * @param onMulligan called when the mulligan button is pressed
  * @param onExitRun called when the exit run button is pressed
  * @param topPadding space above the deck, which pushes the whole screen down from the status bar
+ * @param onDeckBounds receives the deck pile's rectangle in screen pixels, where drawn cards fly from
  */
 @Composable
 internal fun TopSection(
     deckCount: Int,
     canMulligan: Boolean = false,
+    mulliganCost: Int = GameManager.MULLIGAN_BASE_COST,
     onMulligan: () -> Unit = {},
     onExitRun: () -> Unit = {},
-    topPadding: Dp = 12.dp
+    topPadding: Dp = 12.dp,
+    onDeckBounds: (Rect) -> Unit = {}
 ) {
     // Only as tall as its content. The exit button, deck, and mulligan button sit side by side.
     Row(
@@ -87,7 +94,7 @@ internal fun TopSection(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            DeckPile()
+            DeckPile(modifier = Modifier.onGloballyPositioned { onDeckBounds(it.boundsInRoot()) })
             Spacer(Modifier.height(10.dp))
             GameTextPanel(
                 text = "$deckCount cards left",
@@ -98,8 +105,8 @@ internal fun TopSection(
         }
 
         // Mulligan: send the row under the deck and draw a new one, for some health.
-        // Drawn as "cycle icon  -3  heart" instead of a word.
-        val cost = GameManager.MULLIGAN_HP_COST
+        // Drawn as "cycle icon  -2  heart" instead of a word; the number goes up with each use.
+        val cost = mulliganCost
         Box(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.BottomEnd

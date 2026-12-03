@@ -15,8 +15,10 @@ class GameManager(
     val relicManager: RelicManager
 ) {
     companion object {
-        // health the hero pays to mulligan a room (not final yet, change it here)
-        const val MULLIGAN_HP_COST = 3
+        // health the hero pays for a mulligan: MULLIGAN_BASE_COST for the first one in a run,
+        // then MULLIGAN_COST_STEP more for each one after it (2, 3, 4, ...). Change them here.
+        const val MULLIGAN_BASE_COST = 2
+        const val MULLIGAN_COST_STEP = 1
 
         // gold paid out when a run ends: every defeated monster is worth GOLD_PER_KILL, and
         // clearing the whole dungeon adds WIN_GOLD on top
@@ -86,17 +88,22 @@ class GameManager(
         if (state.isGameOver || state.usedMulliganThisRoom || state.enteredRoom) return false
         if (!context.room.isFull() || context.deck.isEmpty()) return false
 
-        return context.player.health > MULLIGAN_HP_COST
+        return context.player.health > mulliganCost()
     }
 
-    // Mulligan: the hero pays MULLIGAN_HP_COST health, the cards left in the room go under the deck
+    // Health the next mulligan costs. It goes up by MULLIGAN_COST_STEP every time one is used
+    // this run, so skipping rooms over and over gets more and more expensive.
+    fun mulliganCost(): Int =
+        MULLIGAN_BASE_COST + MULLIGAN_COST_STEP * context.gameState.mulligansUsed
+
+    // Mulligan: the hero pays mulliganCost() health, the cards left in the room go under the deck
     // (in order) and the room is filled again from the top. This skips the room rather than
     // clearing it, so spent potions stay in the hands and ON_ROOM_CLEARED doesn't fire.
     // Returns false (and changes nothing) if the mulligan is not allowed.
     fun mulligan(): Boolean {
         if (!canMulligan()) return false
 
-        takeDamage(MULLIGAN_HP_COST)
+        takeDamage(mulliganCost())
 
         // the row is thrown away, so its turn ends here and the refill starts the next one
         relicManager.trigger(RelicTrigger.ON_TURN_END, context)
