@@ -548,8 +548,7 @@ private fun ProfileHeaderCard(
 ) {
     GamePanel(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = EnchantedGold.copy(alpha = 0.6f),
-        cornerRadius = 20.dp
+        borderColor = EnchantedGold.copy(alpha = 0.6f)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

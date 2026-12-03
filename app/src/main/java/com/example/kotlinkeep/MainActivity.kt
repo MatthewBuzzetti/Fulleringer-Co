@@ -17,11 +17,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.example.kotlinkeep.core.ui.AppBackground
-import com.example.kotlinkeep.core.ui.GameTheme
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import com.example.kotlinkeep.core.ui.AppBackground
+import com.example.kotlinkeep.core.ui.GameTheme
 import com.example.kotlinkeep.feature.navigation.AppRoot
 import kotlinx.coroutines.delay
 
