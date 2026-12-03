@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,9 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import com.example.kotlinkeep.core.ui.AppBackground
+import com.example.kotlinkeep.core.ui.GameTheme
 import com.example.kotlinkeep.feature.navigation.AppRoot
 import kotlinx.coroutines.delay
 
@@ -29,22 +31,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            GameTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surface
+                    color = Color.Transparent
                 ) {
-                    var showSplash by rememberSaveable { mutableStateOf(true) }
-                    LaunchedEffect(Unit) {
-                        if (showSplash) {
-                            delay(SPLASH_DURATION_MS)
-                            showSplash = false
+                    AppBackground {
+                        var showSplash by rememberSaveable { mutableStateOf(true) }
+                        LaunchedEffect(Unit) {
+                            if (showSplash) {
+                                delay(SPLASH_DURATION_MS)
+                                showSplash = false
+                            }
                         }
-                    }
-                    if (showSplash) {
-                        SplashScreen()
-                    } else {
-                        AppRoot()
+                        if (showSplash) {
+                            SplashScreen()
+                        } else {
+                            AppRoot()
+                        }
                     }
                 }
             }
