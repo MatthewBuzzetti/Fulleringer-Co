@@ -300,6 +300,7 @@ internal fun MainGameplayContent(
             TopSection(
                 deckCount = state.deckCount,
                 canMulligan = state.canMulligan && drag == null,
+                mulliganCost = state.mulliganCost,
                 onMulligan = onMulligan,
                 onExitRun = { showExitDialog = true },
                 topPadding = topPadding,

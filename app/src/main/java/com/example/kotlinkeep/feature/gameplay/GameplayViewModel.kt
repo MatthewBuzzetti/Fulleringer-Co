@@ -37,6 +37,7 @@ data class RunStats(
  * @property backpack card stored in the backpack, or null
  * @property deckCount cards left to draw
  * @property canMulligan whether the mulligan button is enabled right now
+ * @property mulliganCost health the next mulligan costs (it goes up with every one used)
  */
 data class GameUiState(
     val hp: Int,
@@ -50,6 +51,7 @@ data class GameUiState(
     val isGameOver: Boolean,
     val isVictory: Boolean,
     val canMulligan: Boolean = false,
+    val mulliganCost: Int = GameManager.MULLIGAN_BASE_COST,
     val goldEarned: Int = 0,
     val runStats: RunStats = RunStats()
 )
@@ -80,6 +82,7 @@ fun GameManager.toUiState(): GameUiState {
         isGameOver = gs.isGameOver,
         isVictory = gs.isVictory,
         canMulligan = canMulligan(),
+        mulliganCost = mulliganCost(),
         goldEarned = gs.goldEarned,
         runStats = stats
     )

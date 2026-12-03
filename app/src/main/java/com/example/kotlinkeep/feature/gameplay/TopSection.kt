@@ -41,6 +41,7 @@ import com.example.kotlinkeep.core.ui.HeartRed
  *
  * @param deckCount cards left in the deck, shown under the pile
  * @param canMulligan whether the mulligan button is enabled
+ * @param mulliganCost health the next mulligan costs, shown on the button
  * @param onMulligan called when the mulligan button is pressed
  * @param onExitRun called when the exit run button is pressed
  * @param topPadding space above the deck, which pushes the whole screen down from the status bar
@@ -50,6 +51,7 @@ import com.example.kotlinkeep.core.ui.HeartRed
 internal fun TopSection(
     deckCount: Int,
     canMulligan: Boolean = false,
+    mulliganCost: Int = GameManager.MULLIGAN_BASE_COST,
     onMulligan: () -> Unit = {},
     onExitRun: () -> Unit = {},
     topPadding: Dp = 12.dp,
@@ -103,8 +105,8 @@ internal fun TopSection(
         }
 
         // Mulligan: send the row under the deck and draw a new one, for some health.
-        // Drawn as "cycle icon  -3  heart" instead of a word.
-        val cost = GameManager.MULLIGAN_HP_COST
+        // Drawn as "cycle icon  -2  heart" instead of a word; the number goes up with each use.
+        val cost = mulliganCost
         Box(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.BottomEnd

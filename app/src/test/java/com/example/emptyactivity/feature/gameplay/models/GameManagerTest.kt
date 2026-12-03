@@ -754,8 +754,8 @@ class GameManagerTest {
 
         assertEquals(next, game.room)
         assertEquals(row, game.context.deck.cards)
-        assertEquals(20 - GameManager.MULLIGAN_HP_COST, game.player.health)
-        assertEquals(GameManager.MULLIGAN_HP_COST, game.state.damageTaken)
+        assertEquals(20 - GameManager.MULLIGAN_BASE_COST, game.player.health)
+        assertEquals(GameManager.MULLIGAN_BASE_COST, game.state.damageTaken)
         assertEquals(1, game.state.mulligansUsed)
     }
 
@@ -815,7 +815,7 @@ class GameManagerTest {
 
         assertFalse(game.canMulligan())
         assertFalse(game.mulligan())
-        assertEquals(17, game.player.health)
+        assertEquals(20 - GameManager.MULLIGAN_BASE_COST, game.player.health)
 
         game.playCard(0, PlayTarget.HERO)
         game.playCard(1, PlayTarget.HERO)
@@ -823,6 +823,28 @@ class GameManagerTest {
         game.playCard(2, PlayTarget.HERO) // 3rd card out -> room cleared
 
         assertTrue(game.canMulligan())
+    }
+
+    @Test
+    fun eachMulliganCostsMoreThanTheOneBefore() {
+        val game = startedGame(*Array(16) { potion(2) })
+        val first = GameManager.MULLIGAN_BASE_COST
+        val second = first + GameManager.MULLIGAN_COST_STEP
+
+        assertEquals(first, game.mulliganCost())
+        assertTrue(game.mulligan())
+        assertEquals(20 - first, game.player.health)
+        assertEquals(second, game.mulliganCost())
+
+        // clear a room so the mulligan comes back; the potions go into hands, then the backpack
+        game.playCard(0, PlayTarget.LEFT_HAND)
+        game.playCard(1, PlayTarget.RIGHT_HAND)
+        game.playCard(2, PlayTarget.BACKPACK)
+        val healthBefore = game.player.health
+
+        assertTrue(game.mulligan())
+        assertEquals(healthBefore - second, game.player.health)
+        assertEquals(second + GameManager.MULLIGAN_COST_STEP, game.mulliganCost())
     }
 
     @Test
@@ -855,13 +877,13 @@ class GameManagerTest {
     @Test
     fun mulliganIsRefusedWhenItWouldKillTheHero() {
         val game = startedGame(monster(2), monster(2), monster(2), monster(2), monster(3))
-        game.player.health = GameManager.MULLIGAN_HP_COST
+        game.player.health = game.mulliganCost()
 
         assertFalse(game.canMulligan())
         assertFalse(game.mulligan())
-        assertEquals(GameManager.MULLIGAN_HP_COST, game.player.health)
+        assertEquals(game.mulliganCost(), game.player.health)
 
-        game.player.health = GameManager.MULLIGAN_HP_COST + 1
+        game.player.health = game.mulliganCost() + 1
         assertTrue(game.canMulligan())
     }
 
