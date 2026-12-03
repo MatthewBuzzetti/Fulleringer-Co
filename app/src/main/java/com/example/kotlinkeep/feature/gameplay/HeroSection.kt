@@ -31,8 +31,6 @@ import com.example.kotlinkeep.core.model.SlotId
  * underneath. Each slot reports its screen rectangle through onSlotBounds the MainGameScreen
  * can work out where a card was put.
  *
- * @param heroName current text of the name field (its hoisted)
- * @param onHeroNameChange called as the user types
  * @param leftHand card held in the left slot, or null
  * @param rightHand card held in the right slot, or null
  * @param backpack card stored in the backpack, or null; it can be dragged out into a hand
@@ -50,8 +48,6 @@ import com.example.kotlinkeep.core.model.SlotId
 internal fun HeroSection(
     hp: Int,
     maxHp: Int,
-    heroName: String,
-    onHeroNameChange: (String) -> Unit,
     leftHand: Card?,
     rightHand: Card?,
     backpack: Card?,
@@ -88,8 +84,6 @@ internal fun HeroSection(
             backpackHeight = backpackHeight,
             hp = hp,
             maxHp = maxHp,
-            heroName = heroName,
-            onHeroNameChange = onHeroNameChange,
             leftHand = leftHand,
             rightHand = rightHand,
             backpack = backpack,
@@ -119,8 +113,6 @@ private fun HeroArea(
     backpackHeight: Dp,
     hp: Int,
     maxHp: Int,
-    heroName: String,
-    onHeroNameChange: (String) -> Unit,
     leftHand: Card?,
     rightHand: Card?,
     backpack: Card?,
@@ -157,8 +149,6 @@ private fun HeroArea(
             HeroCard(
                 hp = hp,
                 maxHp = maxHp,
-                heroName = heroName,
-                onHeroNameChange = onHeroNameChange,
                 highlight = highlights[SlotId.HERO],
                 modifier = Modifier
                     .size(width = heroHeight * CARD_RATIO, height = heroHeight)

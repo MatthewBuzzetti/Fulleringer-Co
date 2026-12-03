@@ -8,14 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,20 +35,14 @@ import com.example.kotlinkeep.core.ui.WoodDark
 import com.example.kotlinkeep.core.ui.WoodLight
 
 /**
- * The hero card: orange glow behind it, a name input at the top, the hero img in the
- * middle and an HP at the bottom.
+ * The hero card: orange glow behind it, the hero img in the middle and an HP at the bottom.
  *
- * @param heroName current text of the name field (state is hoisted to the caller)
- * @param onHeroNameChange called whenever the user edits the name
  * @param highlight outline colour while a card hovers over the hero; null leaves the normal border
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HeroCard(
     hp: Int,
     maxHp: Int,
-    heroName: String,
-    onHeroNameChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     highlight: Color? = null // AI: outline colour while a monster hovers over the hero
 ) {
@@ -94,24 +85,11 @@ internal fun HeroCard(
             },
         contentAlignment = Alignment.Center
     ) {
-        // player name is here (component on slides say we need input field)
-        TextField(
-            value = heroName,
-            onValueChange = onHeroNameChange,
-            label = { Text("Player Name") },
-            singleLine = true,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .padding(6.dp)
-        )
+        // the hero, raised a little so it sits clear of the HP plaque
         Text(
             "🧙‍♂️",
-            fontSize = 56.sp,
-            modifier = Modifier.padding(
-                top = 35.dp,
-                bottom = 18.dp
-            )
+            fontSize = 72.sp,
+            modifier = Modifier.padding(bottom = 24.dp)
         )
 
         // HP plaque

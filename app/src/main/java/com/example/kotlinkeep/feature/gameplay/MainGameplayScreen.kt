@@ -158,7 +158,6 @@ internal fun MainGameplayContent(
     val drawFlights = remember { DrawFlights() }
     val flights = drawFlights.sync(state.room)
     val flyingIndices = flights.map { it.index }.toSet()
-    var heroName by rememberSaveable { mutableStateOf("") }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
     // Intercept phone OS back buttons / gestures (such as Google Pixel 9 back swipe gesture)
@@ -328,8 +327,6 @@ internal fun MainGameplayContent(
             HeroSection(
                 hp = state.hp,
                 maxHp = state.maxHp,
-                heroName = heroName,
-                onHeroNameChange = { heroName = it },
                 leftHand = state.leftHand,
                 rightHand = state.rightHand,
                 backpack = state.backpack,
