@@ -1,15 +1,20 @@
 package com.example.kotlinkeep.feature.tutorial
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,24 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.kotlinkeep.R
-import com.example.kotlinkeep.core.ui.DarkBackground
-import com.example.kotlinkeep.core.ui.EnchantedGold
-import com.example.kotlinkeep.core.ui.GameOutlinedButton
-import com.example.kotlinkeep.core.ui.GamePrimaryButton
-import com.example.kotlinkeep.core.ui.GameScreenTitle
-import com.example.kotlinkeep.core.ui.GameTextPanel
+import com.example.kotlinkeep.core.ui.TealFrame
 
-/**
- * Step-by-step tutorial page, styled like the shop: dark surface panels, boxed text and gold buttons.
- *
- * @param onStartInteractiveTutorial Optional callback that launches the guided popup tutorial.
- */
 @Composable
 fun HowToPlayScreen(
     modifier: Modifier = Modifier,
@@ -86,55 +80,70 @@ fun HowToPlayScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(DarkBackground.copy(alpha = 0.85f))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            GameScreenTitle(text = "How To Play")
-
-            if (onStartInteractiveTutorial != null) {
-                GamePrimaryButton(
-                    text = "Play Interactive Tutorial",
-                    onClick = onStartInteractiveTutorial,
-                    modifier = Modifier
-                        .fillMaxWidth(0.9f)
-                        .height(48.dp)
-                )
-            }
-
-            GameTextPanel(
-                text = "Step $currentStep/$totalSteps",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = EnchantedGold
+            Text(
+                text = "How To Play",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold
             )
 
+            if (onStartInteractiveTutorial != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onStartInteractiveTutorial,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = TealFrame
+                    ),
+                    modifier = Modifier.fillMaxWidth(0.85f)
+                ) {
+                    Text(
+                        "Play Interactive Tutorial",
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Step $currentStep/$totalSteps",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Illustration / Image
             Image(
                 painter = painterResource(stepData.imageRes),
                 contentDescription = stepData.title,
                 modifier = Modifier
-                    .size(150.dp)
+                    .size(160.dp)
                     .padding(8.dp)
             )
 
-            GameTextPanel(
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
                 text = stepData.title,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
             )
 
-            GameTextPanel(
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
                 text = stepData.description,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = 8.dp)
             )
         }
 
@@ -143,21 +152,29 @@ fun HowToPlayScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            GameOutlinedButton(
-                text = "Previous",
-                onClick = { if (currentStep > 1) currentStep-- },
-                enabled = currentStep > 1,
-                modifier = Modifier.weight(1f)
-            )
+            Button(
+                onClick = {
+                    if (currentStep > 1) {
+                        currentStep--
+                    }
+                },
+                enabled = currentStep > 1
+            ) {
+                Text("Previous")
+            }
 
-            GamePrimaryButton(
-                text = "Next",
-                onClick = { if (currentStep < totalSteps) currentStep++ },
-                enabled = currentStep < totalSteps,
-                modifier = Modifier.weight(1f)
-            )
+            Button(
+                onClick = {
+                    if (currentStep < totalSteps) {
+                        currentStep++
+                    }
+                },
+                enabled = currentStep < totalSteps
+            ) {
+                Text("Next")
+            }
         }
     }
 }

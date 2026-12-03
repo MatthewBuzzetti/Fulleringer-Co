@@ -1,14 +1,11 @@
 ﻿package com.example.kotlinkeep.feature.authentication
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,11 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.example.kotlinkeep.core.ui.DarkBackground
-import com.example.kotlinkeep.core.ui.DarkSurface
-import com.example.kotlinkeep.core.ui.EnchantedGold
-import com.example.kotlinkeep.core.ui.GameScreenTitle
-import com.example.kotlinkeep.core.ui.SketchBorderDark
 import kotlinx.coroutines.launch
 
 /**
@@ -63,13 +55,13 @@ fun SignUpScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground.copy(alpha = 0.85f))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        GameScreenTitle(
+        Text(
             text = "Create Account",
+            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(bottom = 24.dp)
         )
 
@@ -162,14 +154,8 @@ fun SignUpScreen(
             }
         }
 
-        TextButton(
-            onClick = onBackToLogin,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(DarkSurface, RoundedCornerShape(12.dp))
-                .border(1.dp, SketchBorderDark, RoundedCornerShape(12.dp))
-        ) {
-            Text("Already have an account? Log in", color = EnchantedGold)
+        TextButton(onClick = onBackToLogin) {
+            Text("Already have an account? Log in")
         }
     }
 }
