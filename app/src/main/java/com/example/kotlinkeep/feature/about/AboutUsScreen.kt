@@ -3,6 +3,7 @@ package com.example.kotlinkeep.feature.about
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,8 +35,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.kotlinkeep.R
-
+import com.example.kotlinkeep.core.ui.DarkBackground
+import com.example.kotlinkeep.core.ui.DarkSurface
+import com.example.kotlinkeep.core.ui.GameTextPanel
+import com.example.kotlinkeep.core.ui.SketchBorderDark
+import com.example.kotlinkeep.core.ui.TextMuted
 @Composable
 fun AboutUsScreen(
     modifier: Modifier = Modifier
@@ -86,7 +92,9 @@ fun AboutUsScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .background(DarkBackground.copy(alpha = 0.85f)),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
@@ -97,18 +105,20 @@ fun AboutUsScreen(
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp)
             ) {
-                Text(
+                GameTextPanel(
                     text = "Meet Our Team",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                Text(
+                GameTextPanel(
                     text = "The people behind what we do.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = 14.sp,
+                    color = TextMuted,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -182,18 +192,18 @@ private fun AboutHero() {
                 .align(Alignment.BottomStart)
                 .padding(24.dp)
         ) {
-            Text(
+            GameTextPanel(
                 text = "About Us",
-                style = MaterialTheme.typography.displaySmall,
+                fontSize = 26.sp,
                 color = Color.White,
                 fontWeight = FontWeight.Bold
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
+            GameTextPanel(
                 text = "We build meaningful experiences with people at the heart of everything we do.",
-                style = MaterialTheme.typography.bodyLarge,
+                fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.9f)
             )
         }
@@ -206,7 +216,11 @@ private fun TeamMemberRow(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(DarkSurface, RoundedCornerShape(20.dp))
+            .border(2.dp, SketchBorderDark, RoundedCornerShape(20.dp))
+            .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -220,20 +234,21 @@ private fun TeamMemberRow(
         )
 
         Column(
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
+            GameTextPanel(
                 text = member.name,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
+            GameTextPanel(
                 text = member.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                fontSize = 12.sp,
+                color = TextMuted,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

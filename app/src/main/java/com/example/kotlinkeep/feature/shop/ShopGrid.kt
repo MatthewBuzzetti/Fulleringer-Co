@@ -11,14 +11,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.kotlinkeep.core.model.ShopItem
 import com.example.kotlinkeep.core.ui.DarkSurface
+import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.SketchBorderDark
 import com.example.kotlinkeep.core.ui.TextMuted
 
@@ -48,7 +48,11 @@ fun ShopGrid(
     ) {
         if (items.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No relics match your search.", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
+                GameTextPanel(
+                    text = "No relics match your search.",
+                    fontSize = 15.sp,
+                    color = TextMuted
+                )
             }
         } else {
             LazyVerticalGrid(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -43,7 +44,12 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.emptyactivity.feature.gameplay.models.GameFactory
 import com.example.kotlinkeep.core.model.SlotId
+import com.example.kotlinkeep.core.ui.DarkBackground
 import com.example.kotlinkeep.core.ui.EnchantedGold
+import com.example.kotlinkeep.core.ui.GamePanel
+import com.example.kotlinkeep.core.ui.GamePrimaryButton
+import com.example.kotlinkeep.core.ui.GameScreenTitle
+import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.GlowOrange
 import com.example.kotlinkeep.core.ui.HeartRed
 import com.example.kotlinkeep.feature.tutorial.InteractiveTutorialStep
@@ -246,9 +252,7 @@ internal fun MainGameplayContent(
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootOrigin = it.positionInRoot() } // Ai
-            .background(
-                Color(0xFF0B1F3A)
-            )
+            .background(DarkBackground.copy(alpha = 0.85f))
     ) {
         // Push the screen down from the status bar only when there's height to spare: the full
         // 64dp on tall phones, down to 12dp on short ones (like a Galaxy S9) so the hero area
@@ -415,32 +419,47 @@ private fun GameOverOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.75f)),
+            .background(DarkBackground.copy(alpha = 0.85f)),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        GamePanel(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            borderColor = EnchantedGold.copy(alpha = 0.6f)
         ) {
-            Text(
-                if (isVictory) "Dungeon cleared!" else "You have fallen",
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 28.sp
-            )
-            Text(
-                "Monsters defeated: $enemiesKilled",
-                color = Color.White,
-                fontSize = 16.sp
-            )
-            Text(
-                "+$goldEarned gold",
-                color = EnchantedGold,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
-            )
-            Button(onClick = onRestart) {
-                Text("Play again")
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                GameScreenTitle(
+                    text = if (isVictory) "Dungeon cleared!" else "You have fallen",
+                    fontSize = 22.sp
+                )
+
+                GameTextPanel(
+                    text = "Monsters defeated: $enemiesKilled",
+                    fontSize = 16.sp,
+                    color = Color.White,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                GameTextPanel(
+                    text = "+$goldEarned gold",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = EnchantedGold,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                GamePrimaryButton(
+                    text = "Play again",
+                    onClick = onRestart,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                )
             }
         }
     }
