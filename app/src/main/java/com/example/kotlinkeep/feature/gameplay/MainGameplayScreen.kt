@@ -102,6 +102,7 @@ fun MainGameplayScreen(
         onRestart = onRunOver,
         onMulligan = viewModel::mulligan,
         relicSlots = viewModel.relicSlots,
+        relicFlash = viewModel.relicFlash,
         tutorialStep = viewModel.tutorialStep,
         onNextTutorialStep = viewModel::advanceTutorialStep,
         onSkipTutorial = viewModel::skipTutorial
@@ -122,6 +123,7 @@ fun MainGameplayScreen(
  * @param onRestart called by the "Play again" button once the run is over
  * @param onMulligan called by the mulligan button; the game decides if it is allowed
  * @param relicSlots the relics taken into this run, shown above the dungeon row
+ * @param relicFlash relic slots to light up because their relic just did something
  * @param tutorialStep current step in guided tutorial mode, or null if inactive
  * @param onNextTutorialStep called when player clicks 'Got It' on a tutorial step
  * @param onSkipTutorial called when player skips the tutorial
@@ -134,6 +136,7 @@ internal fun MainGameplayContent(
     onRestart: () -> Unit,
     onMulligan: () -> Unit = {},
     relicSlots: List<RelicSlotUi?> = List(RELIC_SLOTS) { null },
+    relicFlash: RelicFlash = RelicFlash(),
     tutorialStep: InteractiveTutorialStep? = null,
     onNextTutorialStep: () -> Unit = {},
     onSkipTutorial: () -> Unit = {}
@@ -299,7 +302,7 @@ internal fun MainGameplayContent(
                 onDeckBounds = { deckBounds = it }
             )
             Spacer(Modifier.height(16.dp))
-            RelicBar(slots = relicSlots)
+            RelicBar(slots = relicSlots, flash = relicFlash)
             Spacer(Modifier.height(12.dp))
             DungeonRow(
                 cards = state.room,

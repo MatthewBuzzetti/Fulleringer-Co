@@ -126,6 +126,21 @@ fun relicSlotsFor(relicIds: List<String?>): List<RelicSlotUi?> =
 const val RELIC_SLOTS = 3
 
 /**
+ * Relic slots to light up after a move, because their relic just did something.
+ *
+ * @property id a new number for every flash, so the same slot can flash twice in a row
+ * @property slots the slot indices (0..2) whose relic activated
+ */
+data class RelicFlash(val id: Int = 0, val slots: Set<Int> = emptySet())
+
+/** The slots (by index) holding one of the [activatedIds] relics. */
+fun activatedSlots(relicIds: List<String?>, activatedIds: Collection<String>): Set<Int> =
+    relicIds.indices.filter { index ->
+        val id = relicIds[index] ?: return@filter false
+        activatedIds.any { it.equals(id, ignoreCase = true) }
+    }.toSet()
+
+/**
  * Holds the [GameManager] for one run and exposes its state as Compose state, so the screen
  * redraws after every move. All game rules live in GameManager; this class only forwards
  * the UI's actions and publishes a fresh [GameUiState] afterwards.
@@ -153,6 +168,28 @@ class GameplayViewModel(
 
     var uiState by mutableStateOf(game.toUiState())
         private set
+
+    private val pickedRelicIds = relicIds
+
+    /** The relic slots to light up because their relic did something on the last move. */
+    var relicFlash by mutableStateOf(RelicFlash())
+        private set
+
+    init {
+        // relics that act as the run starts (such as Heart Battery) light up straight away
+        flashActivatedRelics()
+    }
+
+    /** Publishes the game after a move: the new state, and any relics that just did something. */
+    private fun refresh() {
+        uiState = game.toUiState()
+        flashActivatedRelics()
+    }
+
+    private fun flashActivatedRelics() {
+        val slots = activatedSlots(pickedRelicIds, game.relicManager.takeActivated())
+        if (slots.isNotEmpty()) relicFlash = RelicFlash(relicFlash.id + 1, slots)
+    }
 
     /** Active step during guided tutorial mode, or null if tutorial is disabled/skipped. */
     var tutorialStep by mutableStateOf<InteractiveTutorialStep?>(
@@ -185,7 +222,7 @@ class GameplayViewModel(
                     game.attack(source.slot, target.index)
         }
         if (done) {
-            uiState = game.toUiState()
+            refresh()
             if (isTutorialMode) {
                 updateTutorialStepOnAction(source, target)
             }
@@ -268,7 +305,7 @@ class GameplayViewModel(
 
     /** Mulligans the room (the game decides if it's allowed). */
     fun mulligan() {
-        if (game.mulligan()) uiState = game.toUiState()
+        if (game.mulligan()) refresh()
     }
 
     private var goldCollected = false
