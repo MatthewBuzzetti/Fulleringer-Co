@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,8 +31,6 @@ import androidx.compose.ui.unit.sp
 import com.example.kotlinkeep.core.ui.DarkBackground
 import com.example.kotlinkeep.core.ui.DarkSurface
 import com.example.kotlinkeep.core.ui.EnchantedGold
-import com.example.kotlinkeep.core.ui.GamePrimaryButton
-import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.HeartRed
 import com.example.kotlinkeep.core.ui.PriceOrange
 import com.example.kotlinkeep.core.ui.SketchBorderDark
@@ -102,47 +102,44 @@ fun ItemDetailCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            GameTextPanel(
+            Text(
                 text = name,
-                fontSize = 24.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Serif,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                color = TextWhite
             )
 
             if (description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(12.dp))
-                GameTextPanel(
+                Text(
                     text = description,
                     fontSize = 14.sp,
                     color = TextWhite.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
-                    cornerRadius = 14.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 14.dp,
-                        vertical = 10.dp
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(DarkBackground, RoundedCornerShape(14.dp))
+                        .border(1.dp, SketchBorderDark, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            GameTextPanel(
+            Text(
                 text = "$price Gold",
-                fontSize = 22.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = PriceOrange,
-                modifier = Modifier.fillMaxWidth()
+                color = PriceOrange
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = "🪙", fontSize = 14.sp)
                 Spacer(modifier = Modifier.width(6.dp))
-                GameTextPanel(
+                Text(
                     text = "Your gold: $gold",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -152,31 +149,40 @@ fun ItemDetailCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            GamePrimaryButton(
-                text = if (owned) "Already owned" else "Buy for $price Gold",
+            Button(
                 onClick = onBuyClick,
                 enabled = !owned,
-                fontSize = 18.sp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
-            )
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EnchantedGold,
+                    contentColor = DarkBackground,
+                    disabledContainerColor = SketchBorderDark,
+                    disabledContentColor = TextMuted
+                )
+            ) {
+                Text(
+                    text = if (owned) "Already owned" else "Buy for $price Gold",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
             if (!owned && gold < price) {
                 Spacer(modifier = Modifier.height(8.dp))
-                GameTextPanel(
+                Text(
                     text = "You need ${price - gold} more gold.",
                     fontSize = 14.sp,
-                    color = HeartRed,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    color = HeartRed
                 )
             }
 
             val currentFeedback = feedback
             if (currentFeedback != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                GameTextPanel(
+                Text(
                     text = when (currentFeedback) {
                         PurchaseResult.PURCHASED -> "Purchased! -$price Gold"
                         PurchaseResult.ALREADY_OWNED -> "You already own $name."
@@ -188,9 +194,7 @@ fun ItemDetailCard(
                         PurchaseResult.PURCHASED -> EnchantedGold
                         PurchaseResult.ALREADY_OWNED -> TextMuted
                         PurchaseResult.NOT_ENOUGH_GOLD -> HeartRed
-                    },
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
+                    }
                 )
             }
         }

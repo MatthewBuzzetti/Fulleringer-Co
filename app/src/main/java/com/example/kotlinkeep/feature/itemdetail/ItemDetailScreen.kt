@@ -39,7 +39,7 @@ fun ItemDetailScreen(
 
     Scaffold(
         topBar = { ItemDetailHeader(onBackClick = onBackClick) },
-        containerColor = DarkBackground.copy(alpha = 0.85f)
+        containerColor = DarkBackground
     ) { innerPadding ->
         Box(
             modifier = Modifier

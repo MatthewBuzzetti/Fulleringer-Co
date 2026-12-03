@@ -47,7 +47,7 @@ fun ShopScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(DarkBackground.copy(alpha = 0.85f))
+                .background(DarkBackground)
                 .padding(16.dp)
         ) {
             ShopHeader(

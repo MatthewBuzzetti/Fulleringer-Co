@@ -1,7 +1,5 @@
 ﻿package com.example.kotlinkeep.feature.authentication
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,18 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.kotlinkeep.BuildConfig
-import com.example.kotlinkeep.core.ui.DarkBackground
-import com.example.kotlinkeep.core.ui.DarkSurface
-import com.example.kotlinkeep.core.ui.EnchantedGold
-import com.example.kotlinkeep.core.ui.GameScreenTitle
-import com.example.kotlinkeep.core.ui.GameTextPanel
-import com.example.kotlinkeep.core.ui.HeartRed
-import com.example.kotlinkeep.core.ui.SketchBorderDark
-import com.example.kotlinkeep.core.ui.TextMuted
 import kotlinx.coroutines.launch
 
 /**
@@ -69,21 +56,20 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground.copy(alpha = 0.85f))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        GameScreenTitle(
+        Text(
             text = "Welcome Back",
-            modifier = Modifier.padding(bottom = 12.dp)
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(bottom = 8.dp)
         )
 
-        GameTextPanel(
+        Text(
             text = "Sign in with your Firebase account",
-            fontSize = 12.sp,
-            color = TextMuted,
-            modifier = Modifier.padding(bottom = 24.dp)
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(bottom = 32.dp)
         )
 
         OutlinedTextField(
@@ -124,14 +110,11 @@ fun LoginScreen(
         )
 
         if (loginErrorMessage != null) {
-            GameTextPanel(
+            Text(
                 text = loginErrorMessage!!,
-                fontSize = 13.sp,
-                color = HeartRed,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp)
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(bottom = 16.dp)
             )
         }
 
@@ -220,14 +203,8 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TextButton(
-            onClick = onCreateAccount,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(DarkSurface, RoundedCornerShape(12.dp))
-                .border(1.dp, SketchBorderDark, RoundedCornerShape(12.dp))
-        ) {
-            Text("Don't have an account? Create one", color = EnchantedGold)
+        TextButton(onClick = onCreateAccount) {
+            Text("Don't have an account? Create one")
         }
     }
 }
