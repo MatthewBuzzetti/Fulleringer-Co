@@ -1,6 +1,9 @@
 package com.example.kotlinkeep.feature.gameplay
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,16 +25,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -50,6 +54,7 @@ import com.example.kotlinkeep.core.ui.HeartRed
 import com.example.kotlinkeep.feature.tutorial.InteractiveTutorialStep
 import com.example.kotlinkeep.feature.tutorial.TutorialOverlay
 import com.example.kotlinkeep.feature.tutorial.getTutorialStepInfo
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 // outline colours while a dragged card hovers over a slot
@@ -58,6 +63,9 @@ private val InvalidDropColor = HeartRed
 
 // screens at or below this height get the smallest top padding
 private val SHORT_SCREEN_HEIGHT = 700.dp
+
+// how long after the finger stops the dragged card stands back up
+private const val LEAN_RESET_MILLIS = 90L
 
 /**
  * The game screen. The run itself (health, room, hands, deck) lives in [GameplayViewModel];
@@ -132,6 +140,7 @@ internal fun MainGameplayContent(
 ) {
     var drag by remember { mutableStateOf<DragState?>(null) } // card currently being dragged
     var hoverTarget by remember { mutableStateOf<DropTarget?>(null) } // where the card is hovering
+    var dragLean by remember { mutableFloatStateOf(0f) } // how far the dragged card leans, in degrees
     var rootOrigin by remember { mutableStateOf(Offset.Zero) } // where this screen starts on the display
     val slotBounds = remember { mutableMapOf<SlotId, Rect>() } // hero area slots
     val cellBounds = remember { mutableMapOf<Int, Rect>() } // dungeon row cells
@@ -187,6 +196,13 @@ internal fun MainGameplayContent(
     fun moveDrag(amount: Offset) {
         drag = drag?.let { it.copy(topLeft = it.topLeft + amount) }
         hoverTarget = drag?.let { targetAt(it) }
+        dragLean = dragTilt(amount.x)
+    }
+
+    // the card stands back up when the finger stops moving
+    LaunchedEffect(drag?.topLeft) {
+        delay(LEAN_RESET_MILLIS)
+        dragLean = 0f
     }
 
     // green outline if the hovered target accepts the dragged card, red if it doesn't
@@ -233,7 +249,13 @@ internal fun MainGameplayContent(
         else -> stepInfo?.highlightSlot
     }
 
+    // while a card is held, every place it could go pulses green (see DragFeel.kt)
+    val pulse = rememberPulse(active = d != null)
+    val dropOptions = remember(d?.source) { d?.let { validTargets(it.source, canDrop) }.orEmpty() }
+    val optionColor = ValidDropColor.copy(alpha = pulse)
+
     val slotHighlights = buildMap {
+        dropOptions.filterIsInstance<DropTarget.Slot>().forEach { put(it.id, optionColor) }
         if (hoverColor != null && target is DropTarget.Slot) {
             put(target.id, hoverColor)
         } else if (effectiveHighlightSlot != null) {
@@ -241,6 +263,7 @@ internal fun MainGameplayContent(
         }
     }
     val cellHighlights = buildMap {
+        dropOptions.filterIsInstance<DropTarget.RoomCell>().forEach { put(it.index, optionColor) }
         if (hoverColor != null && target is DropTarget.RoomCell) {
             put(target.index, hoverColor)
         } else if (stepInfo?.highlightRoomIndex != null) {
@@ -339,6 +362,9 @@ internal fun MainGameplayContent(
         // draws above everything else
         val density = LocalDensity.current
         drag?.let { d ->
+            // the card springs up off the board when picked up, and leans as it's moved
+            val lift = rememberLift()
+            val lean by animateFloatAsState(dragLean, spring(stiffness = Spring.StiffnessMediumLow), label = "lean")
             Box(
                 modifier = Modifier
                     .zIndex(10f)
@@ -354,7 +380,15 @@ internal fun MainGameplayContent(
                     )
                     // a weapon from a hand is bigger than a room card, so shrink its copy to keep the
                     // target card's outline visible around it (scale doesn't move its centre)
-                    .scale(if (d.source is DragSource.Hand) 0.7f else 1.08f)
+                    .graphicsLayer {
+                        val held = if (d.source is DragSource.Hand) 0.7f else 1.08f
+                        val scale = 1f + (held - 1f) * lift
+                        scaleX = scale
+                        scaleY = scale
+                        rotationZ = lean
+                        shadowElevation = 20.dp.toPx() * lift
+                        shape = RoundedCornerShape(10.dp)
+                    }
             ) {
                 DungeonCard(d.card, Modifier.fillMaxSize())
             }
