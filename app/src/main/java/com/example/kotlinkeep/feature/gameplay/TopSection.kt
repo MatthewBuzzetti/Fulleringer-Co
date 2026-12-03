@@ -22,7 +22,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +43,7 @@ import com.example.kotlinkeep.core.ui.HeartRed
  * @param onMulligan called when the mulligan button is pressed
  * @param onExitRun called when the exit run button is pressed
  * @param topPadding space above the deck, which pushes the whole screen down from the status bar
+ * @param onDeckBounds receives the deck pile's rectangle in screen pixels, where drawn cards fly from
  */
 @Composable
 internal fun TopSection(
@@ -47,7 +51,8 @@ internal fun TopSection(
     canMulligan: Boolean = false,
     onMulligan: () -> Unit = {},
     onExitRun: () -> Unit = {},
-    topPadding: Dp = 12.dp
+    topPadding: Dp = 12.dp,
+    onDeckBounds: (Rect) -> Unit = {}
 ) {
     // Only as tall as its content. The exit button, deck, and mulligan button sit side by side.
     Row(
@@ -86,7 +91,7 @@ internal fun TopSection(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            DeckPile()
+            DeckPile(modifier = Modifier.onGloballyPositioned { onDeckBounds(it.boundsInRoot()) })
             Spacer(Modifier.height(10.dp))
             Text(
                 "$deckCount cards left",

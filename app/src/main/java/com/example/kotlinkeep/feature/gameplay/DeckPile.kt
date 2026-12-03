@@ -26,20 +26,18 @@ import androidx.compose.ui.unit.sp
  * The face-down deck with tilted rounded card with emoji (its just a placeholder for artwork).
  *
  * @param imageRes optional drawable shown instead of the emoji
+ * @param modifier applied before the tilt (so a position read from it is the untilted one)
  */
 @Composable
-internal fun DeckPile(@DrawableRes imageRes: Int? = null) {
+internal fun DeckPile(modifier: Modifier = Modifier, @DrawableRes imageRes: Int? = null) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .width(150.dp)
             .height(100.dp)
             .rotate(-8f)
             .shadow(10.dp, RoundedCornerShape(12.dp))
-            .background(
-                Brush.linearGradient(listOf(Color(0xFF4F7C74), Color(0xFF2E4E4A))),
-                RoundedCornerShape(12.dp)
-            )
-            .border(3.dp, Color(0xFFCFE3E0), RoundedCornerShape(12.dp))
+            .background(CardBackBrush, RoundedCornerShape(12.dp))
+            .border(3.dp, CardBackBorder, RoundedCornerShape(12.dp))
             .padding(8.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -48,5 +46,22 @@ internal fun DeckPile(@DrawableRes imageRes: Int? = null) {
         } else {
             Text("🔥", fontSize = 44.sp)
         }
+    }
+}
+
+// the back of every card: the same look as the deck pile
+private val CardBackBrush = Brush.linearGradient(listOf(Color(0xFF4F7C74), Color(0xFF2E4E4A)))
+private val CardBackBorder = Color(0xFFCFE3E0)
+
+/** A face-down card, drawn while a card flies from the deck to the dungeon row. */
+@Composable
+internal fun CardBack(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .background(CardBackBrush, RoundedCornerShape(10.dp))
+            .border(2.dp, CardBackBorder, RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("🔥", fontSize = 32.sp)
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -134,6 +135,11 @@ internal fun MainGameplayContent(
     var rootOrigin by remember { mutableStateOf(Offset.Zero) } // where this screen starts on the display
     val slotBounds = remember { mutableMapOf<SlotId, Rect>() } // hero area slots
     val cellBounds = remember { mutableMapOf<Int, Rect>() } // dungeon row cells
+    var deckBounds by remember { mutableStateOf<Rect?>(null) } // the deck pile, where drawn cards start
+    // cards flying from the deck to the row (see DrawTween.kt); their cells stay empty until they land
+    val drawFlights = remember { DrawFlights() }
+    val flights = drawFlights.sync(state.room)
+    val flyingIndices = flights.map { it.index }.toSet()
     var heroName by rememberSaveable { mutableStateOf("") }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -266,7 +272,8 @@ internal fun MainGameplayContent(
                 canMulligan = state.canMulligan && drag == null,
                 onMulligan = onMulligan,
                 onExitRun = { showExitDialog = true },
-                topPadding = topPadding
+                topPadding = topPadding,
+                onDeckBounds = { deckBounds = it }
             )
             Spacer(Modifier.height(16.dp))
             RelicBar(slots = relicSlots)
@@ -275,14 +282,16 @@ internal fun MainGameplayContent(
                 cards = state.room,
                 draggedIndex = (drag?.source as? DragSource.Room)?.index,
                 onDragStart = { i, card, topLeft, size ->
-                    if (!state.isGameOver) {
+                    // a card still flying in from the deck can't be picked up yet
+                    if (!state.isGameOver && i !in flyingIndices) {
                         drag = DragState(card, DragSource.Room(i), topLeft, size)
                     }
                 },
                 onDrag = ::moveDrag,
                 onDragEnd = { endDrag() },
                 highlights = cellHighlights,
-                onCellBounds = { index, rect -> cellBounds[index] = rect }
+                onCellBounds = { index, rect -> cellBounds[index] = rect },
+                hiddenIndices = flyingIndices
             )
             Spacer(Modifier.height(20.dp)) // researched to use "Spacers" since I did not know
             HeroSection(
@@ -311,6 +320,19 @@ internal fun MainGameplayContent(
                 onSlotBounds = { id, rect -> slotBounds[id] = rect },
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        // newly drawn cards flying from the deck pile to their cells
+        flights.forEach { flight ->
+            key(flight.id) {
+                CardFlightView(
+                    flight = flight,
+                    deck = deckBounds,
+                    cell = cellBounds[flight.index],
+                    rootOrigin = rootOrigin,
+                    onLanded = drawFlights::land
+                )
+            }
         }
 
         // AI: floating copy of the dragged card. Its the last child of the root Box, so it
