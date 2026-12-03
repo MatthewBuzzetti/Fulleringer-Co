@@ -1,5 +1,7 @@
 package com.example.kotlinkeep.feature.gameplay
 
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -15,9 +17,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -49,6 +55,11 @@ internal fun HeroCard(
     modifier: Modifier = Modifier,
     highlight: Color? = null // AI: outline colour while a monster hovers over the hero
 ) {
+    // every health change floats a "-4" / "+3" off the card and flashes it red / green
+    val feedback = rememberHpFeedback(hp)
+    // the number counts up or down to the new health instead of jumping
+    val shownHp by animateIntAsState(hp, tween(HP_COUNT_MILLIS), label = "hp")
+
     Box(
         modifier = modifier
             .aspectRatio(0.72f)
@@ -73,7 +84,14 @@ internal fun HeroCard(
                 if (highlight != null) 5.dp else 3.dp,
                 highlight ?: Color(0xFFFFE08A),
                 RoundedCornerShape(12.dp)
-            ),
+            )
+            .drawWithContent {
+                drawContent()
+                drawRoundRect(
+                    color = feedback.flashColor.copy(alpha = feedback.flash.value),
+                    cornerRadius = CornerRadius(12.dp.toPx())
+                )
+            },
         contentAlignment = Alignment.Center
     ) {
         // player name is here (component on slides say we need input field)
@@ -112,7 +130,7 @@ internal fun HeroCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "$hp/$maxHp",
+                    "$shownHp/$maxHp",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -121,5 +139,21 @@ internal fun HeroCard(
                 Text("❤", color = HeartRed, fontSize = 14.sp)
             }
         }
+
+        // "-4" / "+3" rising from the HP plaque
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 30.dp)
+        ) {
+            feedback.popups.forEach { popup ->
+                key(popup.id) {
+                    FloatingHpNumber(popup = popup, onFinished = { feedback.remove(popup) })
+                }
+            }
+        }
     }
 }
+
+// how long the HP number takes to count to a new value
+private const val HP_COUNT_MILLIS = 450
