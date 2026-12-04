@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +40,7 @@ import com.example.kotlinkeep.data.User
 import com.example.kotlinkeep.data.UserStats
 import com.example.kotlinkeep.feature.about.AboutUsScreen
 import com.example.kotlinkeep.feature.adventure.AdventureScreen
+import com.example.kotlinkeep.feature.adventure.RELIC_SLOT_COUNT
 import com.example.kotlinkeep.feature.authentication.LocalUserProvider
 import com.example.kotlinkeep.feature.gameplay.MainGameplayScreen
 import com.example.kotlinkeep.feature.settings.SettingsScreen
@@ -101,6 +104,12 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
             }
     }
 
+    // The relic slots picked on the adventure screen live here, above the home tabs and the
+    // gameplay screen, so switching pages or leaving for a run and coming back keeps them.
+    var selectedRelicIds by rememberSaveable(stateSaver = RelicSlotIdsSaver) {
+        mutableStateOf(List<String?>(RELIC_SLOT_COUNT) { null })
+    }
+
     CompositionLocalProvider(LocalShopState provides shopState) {
         NavHost(navController = navController, startDestination = "home") {
             composable("home") {
@@ -115,7 +124,9 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
                     ),
                     imageUrl = account?.user?.imageUrl.orEmpty(),
                     stats = account?.user?.stats ?: UserStats(),
-                    onSignOut = onSignOut
+                    onSignOut = onSignOut,
+                    selectedRelicIds = selectedRelicIds,
+                    onSelectedRelicIdsChange = { selectedRelicIds = it }
                 )
             }
             composable(
@@ -197,6 +208,15 @@ fun gameplayRoute(relicIds: List<String?>, isTutorial: Boolean = false): String 
 private fun parseRelicIds(value: String): List<String?> =
     if (value.isEmpty()) emptyList() else value.split(",").map { it.ifBlank { null } }
 
+/**
+ * Saves the adventure screen's picked relics as one comma-separated string, so the selection
+ * is restored after a configuration change instead of resetting.
+ */
+private val RelicSlotIdsSaver = Saver<List<String?>, String>(
+    save = { ids -> ids.joinToString(",") { it.orEmpty() } },
+    restore = { value -> parseRelicIds(value) }
+)
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeTabs(
@@ -205,7 +225,9 @@ private fun HomeTabs(
     displayName: String,
     imageUrl: String,
     stats: UserStats,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    selectedRelicIds: List<String?>,
+    onSelectedRelicIdsChange: (List<String?>) -> Unit
 ) {
     val pagerState = rememberPagerState(initialPage = 2) { 5 }
     val scope = rememberCoroutineScope()
@@ -266,7 +288,7 @@ private fun HomeTabs(
                             navController.navigate(gameplayRoute(emptyList(), isTutorial = true))
                         }
                     )
-                    2 -> AdventureScreen(navController)
+                    2 -> AdventureScreen(navController, selectedRelicIds, onSelectedRelicIdsChange)
                     3 -> AboutUsScreen()
                     4 -> SettingsScreen(
                         displayName = displayName,
