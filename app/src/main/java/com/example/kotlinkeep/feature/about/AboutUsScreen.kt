@@ -42,6 +42,7 @@ import com.example.kotlinkeep.core.ui.DarkSurface
 import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.SketchBorderDark
 import com.example.kotlinkeep.core.ui.TextMuted
+
 @Composable
 fun AboutUsScreen(
     modifier: Modifier = Modifier
@@ -67,8 +68,7 @@ fun AboutUsScreen(
                 name = "Islam \"Diversity Hire\" Muhammed",
                 description = "He is just a diversity hire",
                 imageRes = R.drawable.islam
-            ),
-
+            )
         )
     }
 
