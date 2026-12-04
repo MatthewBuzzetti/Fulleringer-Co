@@ -244,6 +244,7 @@ private fun HomeTabs(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
+        topBar = { HomeTopBar(gold = shopState?.gold) },
         bottomBar = {
             NavigationBar(containerColor = DarkSurface) {
                 pageNames.forEachIndexed { index, name ->

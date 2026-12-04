@@ -42,6 +42,7 @@ import com.example.kotlinkeep.core.ui.DarkSurface
 import com.example.kotlinkeep.core.ui.GameTextPanel
 import com.example.kotlinkeep.core.ui.SketchBorderDark
 import com.example.kotlinkeep.core.ui.TextMuted
+
 @Composable
 fun AboutUsScreen(
     modifier: Modifier = Modifier
@@ -50,42 +51,22 @@ fun AboutUsScreen(
         listOf(
             TeamMember(
                 name = "Matthew \"Busy Bee\" Buzzetti",
-                description = "Sarah leads our creative team and brings years of experience in design and branding.",
+                description = "He is too busy for us.",
                 imageRes = R.drawable.matthew
             ),
             TeamMember(
                 name = "Darcy \"Claude Commando\" Dilio",
-                description = "Michael is our product specialist, focused on building simple and enjoyable experiences.",
+                description = "This guys is nowhere to be found.",
                 imageRes = R.drawable.darcy
             ),
             TeamMember(
                 name = "\"Sean LePage\"",
-                description = "Emily works closely with our customers to make sure every experience feels personal.",
+                description = "The goat.",
                 imageRes = R.drawable.sean
             ),
             TeamMember(
                 name = "Islam \"Diversity Hire\" Muhammed",
-                description = "Emily works closely with our customers to make sure every experience feels personal.",
-                imageRes = R.drawable.islam
-            ),
-            TeamMember(
-                name = "Sarah Johnson",
-                description = "Sarah leads our creative team and brings years of experience in design and branding.",
-                imageRes = R.drawable.matthew
-            ),
-            TeamMember(
-                name = "Michael Chen",
-                description = "Michael is our product specialist, focused on building simple and enjoyable experiences.",
-                imageRes = R.drawable.darcy
-            ),
-            TeamMember(
-                name = "Emily Williams",
-                description = "Emily works closely with our customers to make sure every experience feels personal.",
-                imageRes = R.drawable.sean
-            ),
-            TeamMember(
-                name = "Emily Williams",
-                description = "Emily works closely with our customers to make sure every experience feels personal.",
+                description = "He is just a diversity hire",
                 imageRes = R.drawable.islam
             )
         )

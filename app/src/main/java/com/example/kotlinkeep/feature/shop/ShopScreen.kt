@@ -52,8 +52,7 @@ fun ShopScreen(
         ) {
             ShopHeader(
                 searchQuery = searchQuery,
-                onSearchChange = { searchQuery = it },
-                gold = shop.gold
+                onSearchChange = { searchQuery = it }
             )
 
             ShopGrid(
