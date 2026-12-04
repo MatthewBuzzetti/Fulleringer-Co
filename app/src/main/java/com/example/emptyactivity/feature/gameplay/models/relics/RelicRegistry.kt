@@ -43,6 +43,7 @@ object RelicRegistry {
             id = "snackrifice",
             name = "Snackrifice",
             description = "Heal 2 health whenever you clear a room.",
+            imageRes = R.drawable.relic_snackrifice,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ROOM_CLEARED,
             effect = { context ->
@@ -53,6 +54,7 @@ object RelicRegistry {
             id = "time_hath_come",
             name = "Time Hath Come",
             description = "Cards that remain in the room for more than 3 room refills are destroyed.",
+            imageRes = R.drawable.relic_time_hath_come,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ROOM_FILLED,
             effect = { context ->
@@ -88,6 +90,7 @@ object RelicRegistry {
             id = "lucky_pebble",
             name = "Lucky Pebble",
             description = "If you would die, return to 1 health. Breaks after use.",
+            imageRes = R.drawable.relic_lucky_pebble,
             maxUses = 1,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_DAMAGE_TAKEN,
@@ -101,6 +104,7 @@ object RelicRegistry {
             id = "echo_stone",
             name = "Echo Stone",
             description = "After damaging a monster, deal 1 damage to another random monster.",
+            imageRes = R.drawable.relic_echo_stone,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ENEMY_DAMAGED,
             effect = { context ->
@@ -126,6 +130,7 @@ object RelicRegistry {
             id = "excess_hammer",
             name = "Excess Hammer",
             description = "Excess damage from defeating a monster is dealt to another random monster.",
+            imageRes = R.drawable.relic_excess_hammer,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ENEMY_DEFEATED,
             effect = { context ->
@@ -148,6 +153,7 @@ object RelicRegistry {
             id = "heart_battery",
             name = "Heart Battery",
             description = "You can overheal by up to 3 health.",
+            imageRes = R.drawable.relic_heart_battery,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_GAME_START,
             effect = { context ->
@@ -158,6 +164,7 @@ object RelicRegistry {
             id = "acid_flask",
             name = "Acid Flask",
             description = "Drinking a potion deals 2 damage to a random enemy.",
+            imageRes = R.drawable.relic_acid_flask,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_POTION_USED,
             effect = { context ->
@@ -175,7 +182,7 @@ object RelicRegistry {
             id = "hunters_mark",
             name = "Hunter's Mark",
             description = "If an attack would leave an enemy with 1 health, deal 1 extra damage.",
-            imageRes = R.drawable.relic_flame_sword,
+            imageRes = R.drawable.relic_hunters_mark,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ATTACK,
             effect = { context ->
@@ -191,7 +198,7 @@ object RelicRegistry {
             id = "blood_chalice",
             name = "Blood Chalice",
             description = "Heals 3 health whenever you defeat a monster.",
-            imageRes = R.drawable.relic_golden_chalice,
+            imageRes = R.drawable.relic_blood_chalice,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ENEMY_DEFEATED,
             effect = { context -> context.player.heal(3) }
@@ -204,7 +211,7 @@ object RelicRegistry {
             id = "alchemists_satchel",
             name = "Alchemist's Satchel",
             description = "Heal 2 extra health whenever you use a potion.",
-            imageRes = R.drawable.relic_healing_potion,
+            imageRes = R.drawable.relic_alchemists_satchel,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_POTION_USED,
             effect = { context -> context.player.heal(2) }
@@ -213,7 +220,7 @@ object RelicRegistry {
             id = "sharpened_whetstone",
             name = "Sharpened Whetstone",
             description = "Your attacks deal +1 damage to monsters.",
-            imageRes = R.drawable.relic_flame_sword,
+            imageRes = R.drawable.relic_sharpened_whetstone,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ATTACK,
             effect = { context -> context.gameState.currentAttackDamage += 1 }
@@ -222,7 +229,7 @@ object RelicRegistry {
             id = "scavengers_pouch",
             name = "Scavenger's Pouch",
             description = "Heal 2 health whenever you store a card in your backpack.",
-            imageRes = R.drawable.relic_unknown,
+            imageRes = R.drawable.relic_scavengers_pouch,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_CARD_STORED,
             effect = { context -> context.player.heal(2) }
@@ -231,7 +238,7 @@ object RelicRegistry {
             id = "vampire_fangs",
             name = "Vampiric Fangs",
             description = "Whenever you heal health, deal 1 damage to a random enemy.",
-            imageRes = R.drawable.relic_crystal_orb,
+            imageRes = R.drawable.relic_vampire_fangs,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_HEALING_GIVEN,
             effect = { context ->
@@ -249,7 +256,7 @@ object RelicRegistry {
             id = "ghost_lantern",
             name = "Ghost Lantern",
             description = "Heal 5 health when a room is filled and the deck is empty.",
-            imageRes = R.drawable.relic_crystal_orb,
+            imageRes = R.drawable.relic_ghost_lantern,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_ROOM_FILLED,
             effect = { context ->
@@ -262,7 +269,7 @@ object RelicRegistry {
             id = "recyclers_charm",
             name = "Recycler's Charm",
             description = "Heal 1 health whenever you equip a weapon or shield.",
-            imageRes = R.drawable.relic_shield_of_valor,
+            imageRes = R.drawable.relic_recyclers_charm,
             price = TEST_PRICE,
             trigger = RelicTrigger.ON_CARD_EQUIPPED,
             effect = { context -> context.player.heal(1) }
@@ -319,23 +326,31 @@ object RelicRegistry {
     // Artwork name as stored in the database ("relic_flame_sword") or a relic id
     // ("flame_sword"), mapped to the drawable bundled with the app.
     private fun resolveRelicImage(imageName: String?): Int {
-        val name = imageName?.lowercase()?.trim()?.removePrefix("relic_")
-        return when (name) {
-            "golden_chalice", "blood_chalice", "sacrificial_chalice" -> R.drawable.relic_golden_chalice
-            "rangers_bow" -> R.drawable.relic_rangers_bow
-            "helpful_robot" -> R.drawable.relic_helpful_robot
-            "flame_sword" -> R.drawable.relic_flame_sword
-            "crystal_orb" -> R.drawable.relic_crystal_orb
-            "thorned_whip" -> R.drawable.relic_thorned_whip
-            "amulet_of_protection" -> R.drawable.relic_amulet_of_protection
-            "lucky_coin" -> R.drawable.relic_lucky_coin
-            "healing_potion", "healing_relic" -> R.drawable.relic_healing_potion
-            "shield_of_valor" -> R.drawable.relic_shield_of_valor
-            "smoke_bomb" -> R.drawable.relic_smoke_bomb
-            "lucky_pebble" -> R.drawable.relic_lucky_pebble
-            else -> R.drawable.relic_unknown
-        }
+        val name = imageName?.lowercase()?.trim()?.removePrefix("relic_") ?: ""
+        return relicImagesById[name] ?: legacyRelicImages[name] ?: R.drawable.relic_unknown
     }
+
+    // The artwork of every registered relic, by id, so a relic's picture is defined only where
+    // the relic itself is defined.
+    private val relicImagesById: Map<String, Int> =
+        defaultRelics.associate { relic -> relic.id to relic.imageRes }
+
+    // Artwork names older database relics use that are not a relic id, kept so those relics keep
+    // their picture instead of falling back to the generic chest.
+    private val legacyRelicImages: Map<String, Int> = mapOf(
+        "golden_chalice" to R.drawable.relic_golden_chalice,
+        "sacrificial_chalice" to R.drawable.relic_golden_chalice,
+        "rangers_bow" to R.drawable.relic_rangers_bow,
+        "helpful_robot" to R.drawable.relic_helpful_robot,
+        "crystal_orb" to R.drawable.relic_crystal_orb,
+        "thorned_whip" to R.drawable.relic_thorned_whip,
+        "amulet_of_protection" to R.drawable.relic_amulet_of_protection,
+        "lucky_coin" to R.drawable.relic_lucky_coin,
+        "healing_potion" to R.drawable.relic_healing_potion,
+        "healing_relic" to R.drawable.relic_healing_potion,
+        "smoke_bomb" to R.drawable.relic_smoke_bomb,
+        "vampiric_fangs" to R.drawable.relic_vampire_fangs
+    )
 
     // What a relic added in the database does when it has no code behind it: the first number in
     // its description is how much health it costs or heals.
