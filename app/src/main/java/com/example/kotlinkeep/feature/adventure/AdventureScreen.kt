@@ -150,14 +150,6 @@ fun AdventureScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            GameTextPanel(
-                text = "Your relics (${ownedRelics.size})",
-                color = TextWhite,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth()
-            )
-
             Spacer(modifier = Modifier.height(16.dp))
 
             GamePrimaryButton(

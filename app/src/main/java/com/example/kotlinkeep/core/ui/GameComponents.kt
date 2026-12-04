@@ -6,8 +6,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -17,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -28,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -39,17 +44,21 @@ import androidx.compose.ui.unit.sp
  * @param text Heading text.
  * @param modifier Modifier applied to the heading.
  * @param fontSize Text size, larger for main screens and smaller for overlays.
+ * @param maxLines Maximum number of lines before the heading is ellipsised.
  */
 @OptIn(ExperimentalTextApi::class)
 @Composable
 fun GameScreenTitle(
     text: String,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = 28.sp
+    fontSize: TextUnit = 28.sp,
+    maxLines: Int = Int.MAX_VALUE
 ) {
     Text(
         text = text,
         modifier = modifier,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
         style = TextStyle(
             brush = Brush.horizontalGradient(
                 colors = listOf(ArcanePurpleLight, EnchantedGold, PriceOrange)
@@ -241,4 +250,37 @@ fun GameTextField(
         ),
         modifier = modifier
     )
+}
+
+/**
+ * The player's gold balance: a coin, the amount and "Gold" on a dark surface with a gold border.
+ *
+ * Used by the shared top bar, so the wallet looks the same on every home page.
+ *
+ * @param gold Amount of gold the player owns.
+ * @param modifier Modifier applied to the badge.
+ */
+@Composable
+fun GameGoldBadge(
+    gold: Int,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .background(DarkBackground, RoundedCornerShape(14.dp))
+            .border(2.dp, EnchantedGold, RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = "🪙", fontSize = 14.sp)
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "$gold Gold",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = EnchantedGold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
