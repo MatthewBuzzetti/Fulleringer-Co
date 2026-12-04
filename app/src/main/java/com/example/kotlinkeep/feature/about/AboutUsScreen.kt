@@ -149,7 +149,7 @@ private fun AboutHero() {
             .height(240.dp)
     ) {
         Image(
-            painter = painterResource(R.drawable.matthew),
+            painter = painterResource(R.drawable.about_us),
             contentDescription = "About us",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
