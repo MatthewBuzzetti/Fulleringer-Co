@@ -45,31 +45,37 @@ import com.example.kotlinkeep.feature.shop.LocalShopState
  * player's owned relics; each relic can occupy one slot only, so choosing a relic that is
  * already equipped in another slot moves it here instead of duplicating it.
  *
- * The player's relics come from [LocalShopState], so this screen is not handed any data
- * through its arguments.
+ * The player's relics come from [LocalShopState]. The picked slots are held by the caller so
+ * they survive this screen leaving composition, which happens whenever the player switches
+ * tabs or leaves for a run and comes back.
  *
  * @param navController Navigation controller used by the Start button.
+ * @param selectedIds Relic id per slot, owned by the caller.
+ * @param onSelectedIdsChange Applied when a slot is equipped or cleared.
  */
 @Composable
 fun AdventureScreen(
-    navController: NavController
+    navController: NavController,
+    selectedIds: List<String?>,
+    onSelectedIdsChange: (List<String?>) -> Unit
 ) {
     val ownedRelics = LocalShopState.current?.ownedRelics.orEmpty()
-    var selectedIds by remember { mutableStateOf(listOf<String?>(null, null, null)) }
     var activeSlot by remember { mutableStateOf(0) }
     var pickingSlot by remember { mutableStateOf<Int?>(null) }
 
-    val selectedRelics = selectedIds.map { id -> ownedRelics.firstOrNull { it.id == id } }
+    val selectedRelics = List(RELIC_SLOT_COUNT) { index ->
+        ownedRelics.firstOrNull { it.id == selectedIds.getOrNull(index) }
+    }
 
     // A relic may sit in one slot at a time: equipping it again moves it from the old slot.
     fun equip(slotIndex: Int, relic: ShopItem) {
-        val updated = selectedIds.toMutableList()
+        val updated = slotIds(selectedIds)
         val previousSlot = updated.indexOf(relic.id)
         if (previousSlot >= 0) {
             updated[previousSlot] = null
         }
         updated[slotIndex] = relic.id
-        selectedIds = updated
+        onSelectedIdsChange(updated)
     }
 
     Column(
@@ -129,7 +135,7 @@ fun AdventureScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                repeat(3) { index ->
+                repeat(RELIC_SLOT_COUNT) { index ->
                     RelicSlot(
                         relic = selectedRelics[index],
                         slotNumber = index + 1,
@@ -178,7 +184,7 @@ fun AdventureScreen(
                 pickingSlot = null
             },
             onClear = {
-                selectedIds = selectedIds.toMutableList().also { it[slotIndex] = null }
+                onSelectedIdsChange(slotIds(selectedIds).also { it[slotIndex] = null })
                 activeSlot = slotIndex
                 pickingSlot = null
             },
@@ -187,8 +193,20 @@ fun AdventureScreen(
     }
 }
 
+/** How many relics one run can take into the dungeon. */
+const val RELIC_SLOT_COUNT = 3
+
+/** The picked slots padded to [RELIC_SLOT_COUNT], so a short list never shifts the others. */
+private fun slotIds(ids: List<String?>): MutableList<String?> =
+    List(RELIC_SLOT_COUNT) { ids.getOrNull(it) }.toMutableList()
+
 @Preview(showBackground = true)
 @Composable
 fun AdventureScreenPreview() {
-    AdventureScreen(navController = rememberNavController())
+    var selectedIds by remember { mutableStateOf(List<String?>(RELIC_SLOT_COUNT) { null }) }
+    AdventureScreen(
+        navController = rememberNavController(),
+        selectedIds = selectedIds,
+        onSelectedIdsChange = { selectedIds = it }
+    )
 }
