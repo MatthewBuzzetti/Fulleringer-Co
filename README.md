@@ -1,5 +1,20 @@
 # Kotlin's Keep
 
+## Project Overview
+
+**Kotlin's Keep** is an Android card-based dungeon-crawler that brings the tactical, turn-by-turn strategy of **Scoundrel** to a mobile experience. It gives players a complete roguelite-style game loop—explore rooms, manage health and equipment, collect relics, visit the shop, and progress through increasingly challenging runs—while also serving as a showcase of collaborative Android app development.
+
+## Purpose and Context
+
+The project was created by a student development team to practice building a complete mobile application with Kotlin and Android Studio. It was developed as a team project in a software/application development context, with Firebase providing account and game-data synchronization. The goal was to turn the familiar card-game experience of Scoundrel into an engaging Android app that the team could play during class while learning modern mobile development practices.
+
+## Other Details
+
+- Built with **Kotlin** and **Jetpack Compose**.
+- Uses **Firebase Authentication** and **Cloud Firestore** for sign-in and synchronized user data.
+- Combines dungeon-crawling combat, equipment management, progression, relic abilities, and shop upgrades in a single game loop.
+- Includes an interactive tutorial and settings/about screen to help new players learn and explore the team behind the app.
+
 ## Goal
 Our goal is to create a card-based mini-rogue-lite inspired by the classic card game **Scoundrel**. We want to build a tactical dungeon-crawling card game we can play while Alex lectures.
 
@@ -33,7 +48,7 @@ Learn how to play [Scoundrel](https://www.scoundrelcardgame.com/how-to-play).
 ---
 
 ## Team Members
-- **Matthew Buzzetti**
-- **Darcy Dilio**
-- **Sean LePage**
-- **Islam Muhammed**
+- [**Matthew Buzzetti**](https://github.com/MatthewBuzzetti)
+- [**Darcy Dilio**](https://github.com/Darcy-Dilio)
+- [**Sean LePage**](https://github.com/seanlepage)
+- [**Islam Muhammed**](https://github.com/islam-tsay)
