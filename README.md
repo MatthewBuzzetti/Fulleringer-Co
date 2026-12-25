@@ -11,7 +11,8 @@ The project was created by a student development team to practice building a com
 ## Other Details
 
 - Built with **Kotlin** and **Jetpack Compose**.
-- Uses **Firebase Authentication** and **Cloud Firestore** for sign-in and synchronized user data.
+- Runs as a **Kotlin/Wasm** browser game using the shared Compose UI.
+- Uses local accounts and game data stored in memory for offline play.
 - Combines dungeon-crawling combat, equipment management, progression, relic abilities, and shop upgrades in a single game loop.
 - Includes an interactive tutorial and settings/about screen to help new players learn and explore the team behind the app.
 
@@ -24,9 +25,14 @@ Learn how to play [Scoundrel](https://www.scoundrelcardgame.com/how-to-play).
 
 ## How to Use & Application Features
 
+### Play in a Browser
+- On Windows, run `gradlew.bat wasmJsBrowserDevelopmentRun` from the repository root. On macOS or Linux, run `./gradlew wasmJsBrowserDevelopmentRun`.
+- Gradle starts a local web server for the game. Use `gradlew.bat wasmJsBrowserDistribution` (or `./gradlew wasmJsBrowserDistribution`) to create static files for hosting; the distribution is written to `app/build/dist/wasmJs/productionExecutable`.
+- Create a local account from the sign-up screen, or sign in with the demo account (`demo` / `password`). Browser game data is currently kept in memory for the session.
+
 ### 1. Authentication (Login / Sign Up)
 - Upon launching the app, users can sign in with an existing account or create a new one.
-- Authentication and user data are securely synchronized using Firebase Authentication and Cloud Firestore.
+- The demo account is `demo` / `password`; newly created account data lasts for the current app session.
 
 ### 2. Interactive Tutorial & Settings
 - **How to Play**: Access an interactive tutorial overlay explaining Scoundrel mechanics step-by-step.
