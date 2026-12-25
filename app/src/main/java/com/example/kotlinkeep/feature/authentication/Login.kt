@@ -26,12 +26,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.kotlinkeep.BuildConfig
 import com.example.kotlinkeep.core.ui.DarkBackground
 import com.example.kotlinkeep.core.ui.DarkSurface
 import com.example.kotlinkeep.core.ui.EnchantedGold
@@ -43,25 +41,24 @@ import com.example.kotlinkeep.core.ui.TextMuted
 import kotlinx.coroutines.launch
 
 /**
- * Login screen powered by Firebase Authentication & Google Sign-In.
+ * Login screen powered by local user accounts and quick demo authentication.
  *
  * @param onLoginSuccess Lambda triggered after successful authentication.
- * Returns the logged-in email/username and display name.
+ * Returns the logged-in username and display name.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (enteredEmail: String, displayName: String) -> Unit,
+    onLoginSuccess: (enteredUsername: String, displayName: String) -> Unit,
     onCreateAccount: () -> Unit = {}
 ) {
     val userProvider = LocalUserProvider.current
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
 
-    var email by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
-    var emailHasError by rememberSaveable { mutableStateOf(false) }
+    var usernameHasError by rememberSaveable { mutableStateOf(false) }
     var passwordHasError by rememberSaveable { mutableStateOf(false) }
     var isLoading by rememberSaveable { mutableStateOf(false) }
     var loginErrorMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -80,24 +77,24 @@ fun LoginScreen(
         )
 
         GameTextPanel(
-            text = "Sign in with your Firebase account",
+            text = "Sign in to Kotlin's Keep",
             fontSize = 12.sp,
             color = TextMuted,
             modifier = Modifier.padding(bottom = 24.dp)
         )
 
         OutlinedTextField(
-            value = email,
+            value = username,
             onValueChange = {
-                email = it
-                emailHasError = false
+                username = it
+                usernameHasError = false
                 loginErrorMessage = null
             },
-            label = { Text("Email Address") },
+            label = { Text("Username") },
             singleLine = true,
-            isError = emailHasError,
+            isError = usernameHasError,
             supportingText = {
-                if (emailHasError) Text("Please enter a valid email address")
+                if (usernameHasError) Text("Please enter your username")
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -137,19 +134,19 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                emailHasError = email.isBlank()
+                usernameHasError = username.isBlank()
                 passwordHasError = password.isBlank()
 
-                if (!emailHasError && !passwordHasError) {
+                if (!usernameHasError && !passwordHasError) {
                     isLoading = true
                     scope.launch {
-                        val result = userProvider.authenticate(email.trim(), password)
+                        val result = userProvider.authenticate(username.trim(), password)
                         isLoading = false
                         result.onSuccess { user ->
                             loginErrorMessage = null
                             onLoginSuccess(user.username, user.displayName)
                         }.onFailure { exception ->
-                            loginErrorMessage = exception.localizedMessage ?: "Invalid email or password"
+                            loginErrorMessage = exception.localizedMessage ?: "Invalid login details"
                         }
                     }
                 }
@@ -178,13 +175,11 @@ fun LoginScreen(
             onClick = {
                 isLoading = true
                 scope.launch {
-                    val result = userProvider.signInWithGoogle(context)
+                    val result = userProvider.signInWithDemoAccount()
                     isLoading = false
                     result.onSuccess { user ->
                         loginErrorMessage = null
                         onLoginSuccess(user.username, user.displayName)
-                    }.onFailure { exception ->
-                        loginErrorMessage = exception.localizedMessage ?: "Google Sign-In canceled or failed"
                     }
                 }
             },
@@ -194,28 +189,9 @@ fun LoginScreen(
                 .height(50.dp)
         ) {
             Text(
-                text = "Sign in with Google",
+                text = "Quick Demo Account",
                 style = MaterialTheme.typography.titleMedium
             )
-        }
-
-        if (BuildConfig.DEBUG) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedButton(
-                onClick = {
-                    onLoginSuccess("admin", "Admin (Offline)")
-                },
-                enabled = !isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text(
-                    text = "Offline Admin Login (Dev Only)",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

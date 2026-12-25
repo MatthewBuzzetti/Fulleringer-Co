@@ -34,9 +34,9 @@ import com.example.kotlinkeep.core.ui.SketchBorderDark
 import kotlinx.coroutines.launch
 
 /**
- * Screen for creating a new Firebase user account.
+ * Screen for creating a new local account.
  *
- * @param onSignUpSuccess Callback triggered after account creation in Firebase.
+ * @param onSignUpSuccess Callback triggered after account creation.
  * Returns the username and display name.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,14 +48,14 @@ fun SignUpScreen(
     val userProvider = LocalUserProvider.current
     val scope = rememberCoroutineScope()
 
+    var username by rememberSaveable { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
-    var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirmPassword by rememberSaveable { mutableStateOf("") }
     var imageUrl by rememberSaveable { mutableStateOf("") }
 
+    var usernameError by rememberSaveable { mutableStateOf<String?>(null) }
     var displayNameError by rememberSaveable { mutableStateOf<String?>(null) }
-    var emailError by rememberSaveable { mutableStateOf<String?>(null) }
     var passwordError by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmError by rememberSaveable { mutableStateOf<String?>(null) }
     var isLoading by rememberSaveable { mutableStateOf(false) }
@@ -74,22 +74,22 @@ fun SignUpScreen(
         )
 
         OutlinedTextField(
-            value = displayName,
-            onValueChange = { displayName = it; displayNameError = null },
-            label = { Text("Display Name") },
+            value = username,
+            onValueChange = { username = it; usernameError = null },
+            label = { Text("Username") },
             singleLine = true,
-            isError = displayNameError != null,
-            supportingText = { displayNameError?.let { Text(it) } },
+            isError = usernameError != null,
+            supportingText = { usernameError?.let { Text(it) } },
             modifier = Modifier.fillMaxWidth()
         )
 
         OutlinedTextField(
-            value = email,
-            onValueChange = { email = it; emailError = null },
-            label = { Text("Email Address") },
+            value = displayName,
+            onValueChange = { displayName = it; displayNameError = null },
+            label = { Text("Display Name (optional)") },
             singleLine = true,
-            isError = emailError != null,
-            supportingText = { emailError?.let { Text(it) } },
+            isError = displayNameError != null,
+            supportingText = { displayNameError?.let { Text(it) } },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -127,22 +127,22 @@ fun SignUpScreen(
 
         Button(
             onClick = {
-                displayNameError = if (displayName.isBlank()) "Display name cannot be blank" else null
-                emailError = if (email.isBlank()) "Email address cannot be blank" else null
+                usernameError = if (username.isBlank()) "Username cannot be blank" else null
                 passwordError = if (password.length < 6) "Password must be at least 6 characters" else null
                 confirmError = if (confirmPassword != password) "Passwords do not match" else null
 
-                val valid = listOf(displayNameError, emailError, passwordError, confirmError)
+                val valid = listOf(usernameError, passwordError, confirmError)
                     .all { it == null }
                 if (valid) {
                     isLoading = true
                     scope.launch {
-                        val result = userProvider.addUser(email.trim(), password, displayName.trim(), imageUrl.trim())
+                        val finalDisplayName = displayName.ifBlank { username }
+                        val result = userProvider.addUser(username.trim(), password, finalDisplayName.trim(), imageUrl.trim())
                         isLoading = false
                         result.onSuccess { user ->
                             onSignUpSuccess(user.username, user.displayName)
                         }.onFailure { exception ->
-                            emailError = exception.localizedMessage ?: "Failed to create account"
+                            usernameError = exception.localizedMessage ?: "Failed to create account"
                         }
                     }
                 }

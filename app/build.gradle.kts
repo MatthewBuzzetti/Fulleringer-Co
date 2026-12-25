@@ -5,11 +5,6 @@ plugins {
     id("org.jlleitschuh.gradle.ktlint")
 }
 
-// google-services.json is per-developer Firebase config and is not committed, so the plugin
-// only runs when the file is present. CI passes -PskipGoogleServices=true to opt out explicitly.
-if (file("google-services.json").exists() && providers.gradleProperty("skipGoogleServices").orNull != "true") {
-    apply(plugin = "com.google.gms.google-services")
-}
 
 android {
     namespace = "com.example.kotlinkeep"
@@ -72,13 +67,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.navigation:navigation-compose:2.7.7")
-    implementation(platform("com.google.firebase:firebase-bom:33.9.0"))
-    implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-auth")
-    implementation("androidx.credentials:credentials:1.3.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
     implementation("io.coil-kt:coil-compose:2.4.0")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")

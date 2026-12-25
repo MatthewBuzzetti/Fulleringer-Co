@@ -16,7 +16,7 @@ import com.example.kotlinkeep.feature.authentication.UserProvider
 private enum class AuthStage { LOGIN, SIGN_UP, LOGGED_IN }
 
 /**
- * Entry point of the UI: checks Firebase Auth state, starts on the login screen if signed out,
+ * Entry point of the UI: checks local user auth state, starts on the login screen if signed out,
  * and shows the full app navigation once logged in or signed up.
  */
 @Composable
@@ -25,11 +25,11 @@ fun AppRoot() {
     var stage by rememberSaveable { mutableStateOf(AuthStage.LOGIN) }
     var currentUsername by rememberSaveable { mutableStateOf("") }
 
-    // Check if user is already signed in with Firebase Auth on launch
+    // Check if user is already signed in on launch
     LaunchedEffect(Unit) {
-        val currentUser = userProvider.authRepository.currentUser
+        val currentUser = userProvider.localUserRepository.currentUser
         if (currentUser != null) {
-            currentUsername = currentUser.email?.substringBefore("@") ?: currentUser.uid
+            currentUsername = currentUser.username
             stage = AuthStage.LOGGED_IN
         }
     }

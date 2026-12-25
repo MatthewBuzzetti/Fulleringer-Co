@@ -31,7 +31,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.emptyactivity.feature.gameplay.models.relics.RelicRegistry
 import com.example.kotlinkeep.core.ui.DarkSurface
 import com.example.kotlinkeep.core.ui.EnchantedGold
 import com.example.kotlinkeep.core.ui.TextMuted
@@ -61,51 +60,35 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
 
     val userProvider = LocalUserProvider.current
-    // The account handed to the shop: starts with an instant offline fallback,
-    // then switches to Database as soon as observeUser connects.
+    val initialUser = userProvider.localUserRepository.findByUsername(username) ?: User(username = username, displayName = username)
+
     var account by remember {
-        mutableStateOf<AccountSource?>(AccountSource.Offline(User(username = username, displayName = username)))
+        mutableStateOf<AccountSource?>(AccountSource.Local(initialUser))
     }
 
-    // Fetch database relics once on startup so shop prices/info update without constant reads
-    LaunchedEffect(Unit) {
-        val relicMaps = userProvider.firestoreRepository.getRelics()
-        if (relicMaps.isNotEmpty()) {
-            RelicRegistry.updateFromMaps(relicMaps)
-        }
-    }
-
-    // The player's wallet lives here (above both the home tabs and the gameplay screen) so the
-    // shop and the adventure screen read it, and a finished run can pay gold into it.
     val shopState = remember(username) {
         account?.let {
             ShopState(
                 account = it,
                 storage = ShopStorage(context, username),
-                repository = userProvider.firestoreRepository,
+                repository = userProvider.localUserRepository,
                 scope = scope
             )
         }
     }
 
-    // Follow the account document in real time. The snapshot listener delivers the initial state
-    // immediately (eliminating the separate findUserResult read) and updates on changes.
     LaunchedEffect(shopState) {
         val shop = shopState ?: return@LaunchedEffect
-        userProvider.firestoreRepository.observeUser(username)
-            .catch {
-                // Keep the wallet already loaded; pending changes are pushed on their own.
-            }
-            .collectLatest { databaseAccount ->
-                if (databaseAccount != null) {
-                    account = AccountSource.Database(databaseAccount)
-                    shop.applyDatabaseAccount(databaseAccount)
+        userProvider.localUserRepository.observeUser(username)
+            .catch { }
+            .collectLatest { localAccount ->
+                if (localAccount != null) {
+                    account = AccountSource.Local(localAccount)
+                    shop.applyLocalAccount(localAccount)
                 }
             }
     }
 
-    // The relic slots picked on the adventure screen live here, above the home tabs and the
-    // gameplay screen, so switching pages or leaving for a run and coming back keeps them.
     var selectedRelicIds by rememberSaveable(stateSaver = RelicSlotIdsSaver) {
         mutableStateOf(List<String?>(RELIC_SLOT_COUNT) { null })
     }
@@ -113,12 +96,11 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     CompositionLocalProvider(LocalShopState provides shopState) {
         NavHost(navController = navController, startDestination = "home") {
             composable("home") {
-                // the player's own name, falling back to the account until the profile loads
                 HomeTabs(
                     navController = navController,
                     username = username,
                     displayName = playerName(
-                        authName = userProvider.authRepository.currentUser?.displayName,
+                        authName = userProvider.localUserRepository.currentUser?.displayName,
                         storedName = account?.user?.displayName,
                         username = username
                     ),
@@ -146,11 +128,9 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
                 MainGameplayScreen(
                     relicIds = parseRelicIds(entry.arguments?.getString(RELICS_ARG).orEmpty()),
                     isTutorialMode = isTutorial,
-                    // the gold a finished run earned goes straight into the player's wallet
                     onGoldEarned = { gold -> shopState?.earnGold(gold) },
                     onRunCompleted = { runStats ->
                         scope.launch {
-                            // Optimistically update local account stats instantly
                             account?.user?.let { user ->
                                 val old = user.stats
                                 val newStats = UserStats(
@@ -165,16 +145,11 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
                                     mulligansUsed = old.mulligansUsed + runStats.mulligansUsed
                                 )
                                 val updatedUser = user.copy(stats = newStats)
-                                account = when (account) {
-                                    is AccountSource.Database -> AccountSource.Database(updatedUser)
-                                    is AccountSource.Offline -> AccountSource.Offline(updatedUser)
-                                    null -> null
-                                }
+                                account = AccountSource.Local(updatedUser)
                             }
-                            userProvider.firestoreRepository.recordRunStats(username, runStats)
+                            userProvider.localUserRepository.recordRunStats(username, runStats)
                         }
                     },
-                    // after a run, go back to the adventure screen to pick relics again
                     onRunOver = { navController.popBackStack() }
                 )
             }
@@ -182,11 +157,6 @@ fun MainNavigation(username: String, onSignOut: () -> Unit = {}) {
     }
 }
 
-/**
- * The name shown for the signed-in player: the Firebase profile name first (set when the account
- * was created), then the name saved in Firestore, and the username as a last resort. Anything with
- * an "@" in it is an email address and is skipped, so the settings page never greets you by email.
- */
 private fun playerName(authName: String?, storedName: String?, username: String): String =
     listOf(authName, storedName)
         .firstOrNull { !it.isNullOrBlank() && '@' !in it }
@@ -196,22 +166,12 @@ private const val GAMEPLAY_ROUTE = "gameplay"
 private const val RELICS_ARG = "relics"
 private const val TUTORIAL_ARG = "tutorial"
 
-/**
- * Route that starts a run with the relics picked on the adventure screen.
- * Each slot is written in order, empty slots as nothing, e.g. "gameplay?relics=lucky_coin, smoke_bomb".
- * Relic ids are plain snake_case words, so they're safe to put in the route as they are.
- */
 fun gameplayRoute(relicIds: List<String?>, isTutorial: Boolean = false): String =
     "$GAMEPLAY_ROUTE?$RELICS_ARG=" + relicIds.joinToString(",") { it.orEmpty() } + "&$TUTORIAL_ARG=$isTutorial"
 
-/** Reads the relic slots back out of the route (blank = empty slot). */
 private fun parseRelicIds(value: String): List<String?> =
     if (value.isEmpty()) emptyList() else value.split(",").map { it.ifBlank { null } }
 
-/**
- * Saves the adventure screen's picked relics as one comma-separated string, so the selection
- * is restored after a configuration change instead of resetting.
- */
 private val RelicSlotIdsSaver = Saver<List<String?>, String>(
     save = { ids -> ids.joinToString(",") { it.orEmpty() } },
     restore = { value -> parseRelicIds(value) }
@@ -231,7 +191,7 @@ private fun HomeTabs(
 ) {
     val pagerState = rememberPagerState(initialPage = 2) { 5 }
     val scope = rememberCoroutineScope()
-    val shopState = LocalShopState.current // provided by MainNavigation
+    val shopState = LocalShopState.current
 
     val pageNames = listOf(
         "Shop",
